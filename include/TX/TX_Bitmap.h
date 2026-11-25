@@ -43,7 +43,7 @@ typedef struct TX_CanvasTile {
 } TX_CanvasTile;
 
 typedef struct TX_Canvas {
-    sd_vec3 *color;
+    sd_vec4 *color;
     sd_float *depth;
     TX_CanvasTile *tiles;
     int ntiles, tile_width;

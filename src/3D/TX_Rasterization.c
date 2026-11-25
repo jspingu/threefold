@@ -120,7 +120,7 @@ void SD_VARIANT(TX_ScanLinear)(ECS_Handle *self, TX_CanvasTile tile, TX_Triangle
                     fragment_ts = sd_vec2_mlsa(fragment_ts, ts_xform_j, sd_vy(relative));
 
             sd_vec4 col;
-            sd_vec3 bg = sd_vec3_load(canvas->color, base + j);
+            sd_vec4 bg = sd_vec4_load(canvas->color, base + j);
             sd_float bg_z = sd_float_load(canvas->depth, base + j);
             sd_mask mask = sd_float_between(sd_vx(ss), sd_float_set(left), sd_float_set(right));
 
@@ -144,7 +144,7 @@ void SD_VARIANT(TX_ScanLinear)(ECS_Handle *self, TX_CanvasTile tile, TX_Triangle
             if (triangle->flags & TX_RASTERIZER_WRITE_DEPTH)
                 sd_float_store(canvas->depth, base + j, sd_float_sel(mask, inv_z, bg_z));
 
-            sd_vec3_store(canvas->color, base + j, sd_vec3_sel(mask, sd_vxyz(col), bg));
+            sd_vec4_store(canvas->color, base + j, sd_vec4_sel(mask, col, bg));
         }
     }
 }
@@ -231,7 +231,7 @@ void SD_VARIANT(TX_ScanPerspective)(ECS_Handle *self, TX_CanvasTile tile, TX_Tri
                     fragment_ts = sd_vec2_mlsa(fragment_ts, ts_xform_k, sd_vz(relative));
 
             sd_vec4 col;
-            sd_vec3 bg = sd_vec3_load(canvas->color, base + j);
+            sd_vec4 bg = sd_vec4_load(canvas->color, base + j);
             sd_float bg_z = sd_float_load(canvas->depth, base + j);
             sd_mask mask = sd_float_between(fragment_x, sd_float_set(left), sd_float_set(right));
 
@@ -255,7 +255,7 @@ void SD_VARIANT(TX_ScanPerspective)(ECS_Handle *self, TX_CanvasTile tile, TX_Tri
             if (triangle->flags & TX_RASTERIZER_WRITE_DEPTH)
                 sd_float_store(canvas->depth, base + j, sd_float_sel(mask, inv_z, bg_z));
 
-            sd_vec3_store(canvas->color, base + j, sd_vec3_sel(mask, sd_vxyz(col), bg));
+            sd_vec4_store(canvas->color, base + j, sd_vec4_sel(mask, col, bg));
         }
     }
 }

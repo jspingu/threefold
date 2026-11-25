@@ -15,7 +15,7 @@ static void PresentSubCanvas(TX_PresentWorkerData *wd) {
         int32_t *pixel_base = (int32_t *)(wd->pixels + i * wd->pitch);
 
         for (int j = 0; j < qot; ++j) {
-            sd_vec3 col = sd_vec3_load(canvas->color, sd_base + j);
+            sd_vec3 col = sd_vxyz(sd_vec4_load(canvas->color, sd_base + j));
             col = sd_vec3_clamps(col, sd_float_zero(), sd_float_one());
             col = sd_vec3_muls(col, sd_float_set(0xFFFF));
 
@@ -37,7 +37,7 @@ static void PresentSubCanvas(TX_PresentWorkerData *wd) {
         }
 
         for (int j = 0; j < rem; ++j) {
-            sd_vec3_scalar col = sd_vec3_loads(canvas->color, (sd_base + qot) * sd_length() + j);
+            sd_vec4_scalar col = sd_vec4_loads(canvas->color, (sd_base + qot) * sd_length() + j);
 
             uint16_t r = SDL_clamp(col.x, 0, 1) * 0xFFFF;
                      r = gamma_encode_lut[r];

@@ -12,7 +12,7 @@ typedef struct TX_ShaderParams TX_ShaderParams;
 typedef SD_CALL sd_vec4 (*TX_FragmentShader)(void *state, sd_vec4 col, TX_ShaderParams *fragment);
 
 typedef struct TX_ShaderParams {
-    sd_vec3 *bg;
+    sd_vec4 *bg;
     sd_vec3 *vs;
     sd_vec3 *nrml;
     sd_vec2 *ts;
