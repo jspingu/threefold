@@ -1179,6 +1179,28 @@ static inline sd_int sd_float_toi(sd_float f) {
 #endif
 }
 
+static inline sd_int sd_float_asi(sd_float f) {
+#ifdef __AVX512F__
+    return _mm512_castps_si512(f);
+#elifdef __AVX2__
+    return _mm256_castps_si256(f);
+#elifdef __SSE2__
+    return _mm_castps_si128(f);
+#elifdef __ARM_FEATURE_SVE
+    return svreinterpret_s32(f);
+#elifdef __ARM_NEON
+    return vreinterpretq_s32_f32(f);
+#elifdef __riscv_v
+    return __riscv_vreinterpret_i32m2(f);
+#elifdef __wasm_relaxed_simd__
+    return f;
+#else
+    int32_t i;
+    SDL_memcpy(&i, &f, sizeof(int32_t));
+    return i;
+#endif
+}
+
 static inline sd_float sd_int_tof(sd_int i) {
 #ifdef __AVX512F__
     return _mm512_cvtepi32_ps(i);
@@ -1196,6 +1218,28 @@ static inline sd_float sd_int_tof(sd_int i) {
     return wasm_f32x4_convert_i32x4(i);
 #else
     return (float)i;
+#endif
+}
+
+static inline sd_float sd_int_asf(sd_int i) {
+#ifdef __AVX512F__
+    return _mm512_castsi512_ps(i);
+#elifdef __AVX2__
+    return _mm256_castsi256_ps(i);
+#elifdef __SSE2__
+    return _mm_castsi128_ps(i);
+#elifdef __ARM_FEATURE_SVE
+    return svreinterpret_f32(i);
+#elifdef __ARM_NEON
+    return vreinterpretq_f32_s32(i);
+#elifdef __riscv_v
+    return __riscv_vreinterpret_f32m2(i);
+#elifdef __wasm_relaxed_simd__
+    return i;
+#else
+    float f;
+    SDL_memcpy(&f, &i, sizeof(float));
+    return f;
 #endif
 }
 
