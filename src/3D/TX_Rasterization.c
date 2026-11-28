@@ -13,6 +13,23 @@ static inline void swap(int *a, int *b) {
     *b = tmp;
 }
 
+/* 
+ * Vectorized top-left rounding function for rasterization
+ * Computes ceil(f - 0.5), valid for -0.5 < f < 8388609
+ */
+static inline sd_int vectorized_roundtl(sd_float f) {
+    sd_float trunc = sd_float_trunc(f);
+    sd_float next = sd_float_add(trunc, sd_float_one());
+    sd_float next_dulp = sd_int_asf(sd_int_sub(sd_float_asi(next), sd_int_set(1)));
+    sd_float mid = sd_float_add(trunc, sd_float_set(0.5));
+    sd_float disp = sd_float_sub(next_dulp, mid);
+    return sd_float_toi(sd_float_add(f, disp));
+}
+
+static inline int roundtl(float f) {
+    return SDL_ceilf(f - 0.5);
+}
+
 static int PlanarDisplacementSign(const vec3 to[3], const vec3 from[3]) {
     vec3 nrml = vec3_cross(vec3_sub(from[1], from[0]), vec3_sub(from[2], from[0]));
     float dp_point = vec3_dot(nrml, from[0]);
@@ -280,7 +297,6 @@ static void Span(TX_CanvasTile tile, TX_TriangleDraw *triangle, int triangle_bou
     sd_float x0 = sd_float_set(ss[idxs[0]].x), y0 = sd_float_set(ss[idxs[0]].y);
     sd_float x1 = sd_float_set(ss[idxs[1]].x), y1 = sd_float_set(ss[idxs[1]].y);
     sd_float tl = sd_float_set(tile.left), tr = sd_float_set(tile.right);
-    sd_float half = sd_float_set(0.5);
 
     for (size_t i = sd_top; i < sd_bottom; ++i) {
         sd_float y = sd_float_add(sd_float_range(), sd_float_set(i * sd_length() + 0.5));
@@ -290,12 +306,14 @@ static void Span(TX_CanvasTile tile, TX_TriangleDraw *triangle, int triangle_bou
         sd_float x12 = sd_float_mla(x1, grad12, disp1);
         sd_float x02 = sd_float_mla(x0, grad02, disp0);
 
-        /* This must be a less-than-or-equal comparison, or there will be a NaN edge case when y == y1 on a bottom horizontal edge */
-        /* Bottom-right rounding guarantees that y != y1 for top horizontal edges, so this should be safe */
-        sd_mask le1 = sd_float_le(y, y1);
-        sd_float srt = sd_float_sel(le1, x01, x12);
-        sd_int left = sd_float_toi(sd_float_add(sd_float_clamp(le_left ? x02 : srt, tl, tr), half));
-        sd_int right = sd_float_toi(sd_float_add(sd_float_clamp(le_left ? srt : x02, tl, tr), half));
+        /*
+         * This must be a less-than comparison, or there will be a NaN edge case when y == y1 on a top horizontal edge
+         * Top-left rounding guarantees that y != y1 for bottom horizontal edges, so this should be safe
+         */
+        sd_mask lt1 = sd_float_lt(y, y1);
+        sd_float srt = sd_float_sel(lt1, x01, x12);
+        sd_int left = vectorized_roundtl(sd_float_clamp(le_left ? x02 : srt, tl, tr));
+        sd_int right = vectorized_roundtl(sd_float_clamp(le_left ? srt : x02, tl, tr));
 
         sd_int_store(tile.scanlines[0], i - sd_qot(tile.top), left);
         sd_int_store(tile.scanlines[1], i - sd_qot(tile.top), right);
@@ -384,10 +402,10 @@ static void QueueFlagBatchTriangles(ECS_Handle *self, TX_FlagBatch *fb) {
                 if (fb->flags & TX_RASTERIZER_CULL_BACKFACE && !verts_cw)
                     continue;
 
-                int bbox_left   = SDL_min(clipped[0].x, SDL_min(clipped[j].x, clipped[j + 1].x)) + 0.5;
-                int bbox_right  = SDL_max(clipped[0].x, SDL_max(clipped[j].x, clipped[j + 1].x)) + 0.5;
-                int bbox_top    = SDL_min(clipped[0].y, SDL_min(clipped[j].y, clipped[j + 1].y)) + 0.5;
-                int bbox_bottom = SDL_max(clipped[0].y, SDL_max(clipped[j].y, clipped[j + 1].y)) + 0.5;
+                int bbox_left   = roundtl(SDL_min(clipped[0].x, SDL_min(clipped[j].x, clipped[j + 1].x)));
+                int bbox_right  = roundtl(SDL_max(clipped[0].x, SDL_max(clipped[j].x, clipped[j + 1].x)));
+                int bbox_top    = roundtl(SDL_min(clipped[0].y, SDL_min(clipped[j].y, clipped[j + 1].y)));
+                int bbox_bottom = roundtl(SDL_max(clipped[0].y, SDL_max(clipped[j].y, clipped[j + 1].y)));
 
                 TX_TriangleDraw triangle = {
                     .shader_pipeline = instance->shader_pipeline,
