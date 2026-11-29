@@ -128,10 +128,10 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
                         { TX_3D.TransformCompositor, &(TX_TransformCompositor) { TX_ComposeTransformDefault }}
                     ),
                     ECS_Children({ECS_Components(
-                        { TX_Shade.SolidColor, &(TX_SolidColor) { .r = 1.0, .g = 1.0, .b = 1.0 }},
+                        { TX_Shade.Color, &(TX_Color) { .r = 1.0, .g = 1.0, .b = 1.0 }},
                         { TX_Shade.Lighting, &(TX_OpticalMedium) { .reflectivity = 1.0, .specularity = 1.0, .exp = 4 }},
                         { TX_3D.ModelInstance, &(TX_ModelInstanceArgs) {
-                            .shader_pipeline = (ECS_Component(TX_ShaderCall) *[]) { TX_Shade.SolidColor, TX_Shade.Lighting, nullptr },
+                            .shader_pipeline = (ECS_Component(TX_ShaderCall) *[]) { TX_Shade.Color, TX_Shade.Lighting, nullptr },
                             .render_batch = Opaque,
                             .flags = TX_RASTERIZER_CULL_BACKFACE
                                    | TX_RASTERIZER_TEST_DEPTH
@@ -176,9 +176,9 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
                         { TX_Shade.PointLight, &(TX_PointLight) { .col = {{ 1.0, 0.8, 0.2 }}, .energy = 20000 }}
                     ),
                     ECS_Children({ECS_Components(
-                        { TX_Shade.SolidColor, &(TX_SolidColor) { .r = 1, .g = 1, .b = 1 }},
+                        { TX_Shade.Color, &(TX_Color) { .r = 1, .g = 1, .b = 1 }},
                         { TX_3D.ModelInstance, &(TX_ModelInstanceArgs) {
-                            .shader_pipeline = (ECS_Component(TX_ShaderCall) *[]) { TX_Shade.SolidColor, nullptr },
+                            .shader_pipeline = (ECS_Component(TX_ShaderCall) *[]) { TX_Shade.Color, nullptr },
                             .render_batch = Opaque,
                             .flags = TX_RASTERIZER_CULL_BACKFACE
                                    | TX_RASTERIZER_TEST_DEPTH
@@ -197,9 +197,9 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
                         { TX_Shade.PointLight, &(TX_PointLight) { .col = {{ 0.2, 1.0, 0.5 }}, .energy = 20000 }}
                     ),
                     ECS_Children({ECS_Components(
-                        { TX_Shade.SolidColor, &(TX_SolidColor) { .r = 1, .g = 1, .b = 1 }},
+                        { TX_Shade.Color, &(TX_Color) { .r = 1, .g = 1, .b = 1 }},
                         { TX_3D.ModelInstance, &(TX_ModelInstanceArgs) {
-                            .shader_pipeline = (ECS_Component(TX_ShaderCall) *[]) { TX_Shade.SolidColor, nullptr },
+                            .shader_pipeline = (ECS_Component(TX_ShaderCall) *[]) { TX_Shade.Color, nullptr },
                             .render_batch = Opaque,
                             .flags = TX_RASTERIZER_CULL_BACKFACE
                                    | TX_RASTERIZER_TEST_DEPTH
@@ -218,9 +218,9 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
                         { TX_Shade.PointLight, &(TX_PointLight) { .col = {{ 1.0, 0.2, 0.1 }}, .energy = 20000 }}
                     ),
                     ECS_Children({ECS_Components(
-                        { TX_Shade.SolidColor, &(TX_SolidColor) { .r = 1, .g = 1, .b = 1 }},
+                        { TX_Shade.Color, &(TX_Color) { .r = 1, .g = 1, .b = 1 }},
                         { TX_3D.ModelInstance, &(TX_ModelInstanceArgs) {
-                            .shader_pipeline = (ECS_Component(TX_ShaderCall) *[]) { TX_Shade.SolidColor, nullptr },
+                            .shader_pipeline = (ECS_Component(TX_ShaderCall) *[]) { TX_Shade.Color, nullptr },
                             .render_batch = Opaque,
                             .flags = TX_RASTERIZER_CULL_BACKFACE
                                    | TX_RASTERIZER_TEST_DEPTH
@@ -239,9 +239,9 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
                         { TX_Shade.PointLight, &(TX_PointLight) { .col = {{ 0.9, 0.2, 1.0 }}, .energy = 20000 }}
                     ),
                     ECS_Children({ECS_Components(
-                        { TX_Shade.SolidColor, &(TX_SolidColor) { .r = 1, .g = 1, .b = 1 }},
+                        { TX_Shade.Color, &(TX_Color) { .r = 1, .g = 1, .b = 1 }},
                         { TX_3D.ModelInstance, &(TX_ModelInstanceArgs) {
-                            .shader_pipeline = (ECS_Component(TX_ShaderCall) *[]) { TX_Shade.SolidColor, nullptr },
+                            .shader_pipeline = (ECS_Component(TX_ShaderCall) *[]) { TX_Shade.Color, nullptr },
                             .render_batch = Opaque,
                             .flags = TX_RASTERIZER_CULL_BACKFACE
                                    | TX_RASTERIZER_TEST_DEPTH

@@ -22,7 +22,7 @@ void TX_InitLighting(void *component, void *args);
 void TX_AttachSky(ECS_Handle *self, ECS_Component(void) *component);
 void TX_InitSky(void *component, void *args);
 
-void TX_InitSolidColor(void *component, void *args);
+void TX_InitColor(void *component, void *args);
 void TX_InitCheckerboard(void *component, void *args);
 
 void TX_AttachTextureMap(ECS_Handle *self, ECS_Component(void) *component);

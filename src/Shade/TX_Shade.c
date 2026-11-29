@@ -23,8 +23,8 @@ void TX_RegisterShadeToECS(ECS *ecs) {
         .detach = TX_DetachPointLight
     });
 
-    TX_Shade.SolidColor = ECS_RegisterComponent(ecs, TX_ShaderCall, {
-        .init = TX_InitSolidColor,
+    TX_Shade.Color = ECS_RegisterComponent(ecs, TX_ShaderCall, {
+        .init = TX_InitColor,
         .free = TX_FreeShaderCall
     });
 

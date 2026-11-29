@@ -31,7 +31,7 @@ typedef struct TX_Layout {
 
     TX_Mesh *rect;
     TX_WorldGeometry *test_geom;
-    TX_SolidColor *color;
+    TX_Color *color;
 } TX_Layout;
 
 typedef struct TX_TextCharacter {

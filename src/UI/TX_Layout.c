@@ -131,7 +131,7 @@ void TX_InitLayout(void *component, void *args) {
     SDL_memcpy(layout, args, sizeof(TX_Layout));
     layout->cls = List_Create(ECS_Handle *);
 
-    layout->color = SDL_malloc(sizeof(TX_SolidColor));
+    layout->color = SDL_malloc(sizeof(TX_Color));
     layout->color->r = 1.0;
     layout->color->g = 1.0;
     layout->color->b = 1.0;

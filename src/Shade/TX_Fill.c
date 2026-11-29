@@ -3,10 +3,10 @@
 #include <TX/TX_Bitmap.h>
 #include <TX/Math/stride.h>
 
-SD_CALL sd_vec4 SD_VARIANT(TX_ShadeSolidColor)(void *state, sd_vec4 col, TX_ShaderParams *fragment) {
+SD_CALL sd_vec4 SD_VARIANT(TX_ShadeColor)(void *state, sd_vec4 col, TX_ShaderParams *fragment) {
     (void)col, (void)fragment;
-    TX_SolidColor *solid_color = state;
-    return sd_vec4_set(solid_color->r, solid_color->g, solid_color->b, 1);
+    TX_Color *color = state;
+    return sd_vec4_set(color->r, color->g, color->b, 1);
 }
 
 SD_CALL sd_vec4 SD_VARIANT(TX_ShadeCheckerboard)(void *state, sd_vec4 col, TX_ShaderParams *fragment) {
@@ -49,11 +49,11 @@ SD_CALL sd_vec4 SD_VARIANT(TX_ShadeTileMap)(void *state, sd_vec4 col, TX_ShaderP
 
 #ifndef SD_SRC_VARIANT
 
-void TX_InitSolidColor(void *component, void *args) {
+void TX_InitColor(void *component, void *args) {
     TX_ShaderCall *shader = component;
-    shader->callback = SD_SELECT(TX_ShadeSolidColor);
-    shader->state = SDL_malloc(sizeof(TX_SolidColor));
-    SDL_memcpy(shader->state, args, sizeof(TX_SolidColor));
+    shader->callback = SD_SELECT(TX_ShadeColor);
+    shader->state = SDL_malloc(sizeof(TX_Color));
+    SDL_memcpy(shader->state, args, sizeof(TX_Color));
 }
 
 void TX_InitCheckerboard(void *component, void *args) {

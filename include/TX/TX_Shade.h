@@ -51,9 +51,9 @@ typedef struct TX_OpticalMedium {
     int exp;
 } TX_OpticalMedium;
 
-typedef struct TX_SolidColor {
+typedef struct TX_Color {
     float r, g, b;
-} TX_SolidColor;
+} TX_Color;
 
 typedef struct TX_Checkerboard {
     int tiles;
@@ -80,7 +80,7 @@ struct TX_Shade {
     ECS_Component(TX_LightEnvironment *) *LightEnvironment;
     ECS_Component(TX_PointLight) *PointLight;
 
-    ECS_Component(TX_ShaderCall) *SolidColor;
+    ECS_Component(TX_ShaderCall) *Color;
     ECS_Component(TX_ShaderCall) *Checkerboard;
     ECS_Component(TX_ShaderCall) *TextureMap;
     ECS_Component(TX_ShaderCall) *TileMap;
@@ -90,7 +90,7 @@ struct TX_Shade {
 
 extern struct TX_Shade TX_Shade;
 
-TX_SHADER_DECLARE(TX_ShadeSolidColor)
+TX_SHADER_DECLARE(TX_ShadeColor)
 TX_SHADER_DECLARE(TX_ShadeCheckerboard)
 TX_SHADER_DECLARE(TX_ShadeTextureMap)
 TX_SHADER_DECLARE(TX_ShadeTileMap)
