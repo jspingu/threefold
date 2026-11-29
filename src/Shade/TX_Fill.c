@@ -6,7 +6,7 @@
 SD_CALL sd_vec4 SD_VARIANT(TX_ShadeColor)(void *state, sd_vec4 col, TX_ShaderParams *fragment) {
     (void)col, (void)fragment;
     TX_Color *color = state;
-    return sd_vec4_set(color->r, color->g, color->b, 1);
+    return sd_vec4_set(color->r, color->g, color->b, color->a);
 }
 
 SD_CALL sd_vec4 SD_VARIANT(TX_ShadeCheckerboard)(void *state, sd_vec4 col, TX_ShaderParams *fragment) {
@@ -19,8 +19,8 @@ SD_CALL sd_vec4 SD_VARIANT(TX_ShadeCheckerboard)(void *state, sd_vec4 col, TX_Sh
     sd_mask tile_mask = sd_int_gt(sd_int_and(tile_idx, sd_int_set(1)), sd_int_set(0));
 
     return sd_vec4_sel(tile_mask,
-        sd_vec4_set(checkerboard->r1, checkerboard->g1, checkerboard->b1, 1),
-        sd_vec4_set(checkerboard->r2, checkerboard->g2, checkerboard->b2, 1)
+        sd_vec4_set(checkerboard->r1, checkerboard->g1, checkerboard->b1, checkerboard->a1),
+        sd_vec4_set(checkerboard->r2, checkerboard->g2, checkerboard->b2, checkerboard->a2)
     );
 }
 

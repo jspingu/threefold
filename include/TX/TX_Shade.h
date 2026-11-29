@@ -52,13 +52,13 @@ typedef struct TX_OpticalMedium {
 } TX_OpticalMedium;
 
 typedef struct TX_Color {
-    float r, g, b;
+    float r, g, b, a;
 } TX_Color;
 
 typedef struct TX_Checkerboard {
     int tiles;
-    float r1, g1, b1;
-    float r2, g2, b2;
+    float r1, g1, b1, a1;
+    float r2, g2, b2, a2;
 } TX_Checkerboard;
 
 typedef struct TX_TextureMap {
