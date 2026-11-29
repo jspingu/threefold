@@ -48,6 +48,7 @@ typedef struct TX_Canvas {
     TX_CanvasTile *tiles;
     int ntiles, tile_width;
     int width, height;
+    int pitch;
 } TX_Canvas;
 
 typedef struct TX_Texture {
@@ -72,7 +73,7 @@ static inline sd_vec4 TX_SampleNearest(TX_Texture *texture, sd_vec2 uts) {
     return sd_vec4_gather(texture->color, idx);
 }
 
-static inline sd_vec4 TX_SampleBilinear(TX_Texture *texture, sd_vec2 uts, sd_vec3 bg) {
+static inline sd_vec4 TX_SampleBilinear(TX_Texture *texture, sd_vec2 uts) {
     sd_int pitch = sd_int_set(texture->width);
     sd_vec2 dm1 = sd_vec2_set(texture->width - 1, texture->height - 1);
     sd_vec2 tl = sd_vec2_clamp(sd_vec2_subs(uts, sd_float_set(0.5)), sd_vec2_zero(), dm1);
@@ -85,14 +86,8 @@ static inline sd_vec4 TX_SampleBilinear(TX_Texture *texture, sd_vec2 uts, sd_vec
     sd_vec4 s10 = sd_vec4_gather(texture->color, sd_int_mla(tlx, bry, pitch));
     sd_vec4 s11 = sd_vec4_gather(texture->color, sd_int_mla(brx, bry, pitch));
 
-    sd_vec3 c00 = sd_vec3_blends(bg, sd_vxyz(s00), sd_vw(s00));
-    sd_vec3 c01 = sd_vec3_blends(bg, sd_vxyz(s01), sd_vw(s01));
-    sd_vec3 c10 = sd_vec3_blends(bg, sd_vxyz(s10), sd_vw(s10));
-    sd_vec3 c11 = sd_vec3_blends(bg, sd_vxyz(s11), sd_vw(s11));
-
     sd_vec2 lerp = sd_vec2_frac(tl);
-    sd_vec3 c = sd_vec3_blends(sd_vec3_blends(c00, c01, sd_vx(lerp)), sd_vec3_blends(c10, c11, sd_vx(lerp)), sd_vy(lerp));
-    return sd_vec4_create(c, sd_float_one());
+    return sd_vec4_blends(sd_vec4_blends(s00, s01, sd_vx(lerp)), sd_vec4_blends(s10, s11, sd_vx(lerp)), sd_vy(lerp));
 }
 
 static inline sd_vec4 TX_SampleCubemap(TX_Texture *texture, sd_vec3 dir) {
