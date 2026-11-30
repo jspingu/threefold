@@ -4,13 +4,13 @@
 #include <TX/Math/linalg.h>
 #include <TX/Math/stride.h>
 
-sd_vec2 SD_VARIANT(TX_ProjectParallel)(ECS_Handle *self, sd_vec3 pos, sd_vec2 midpoint) {
+SD_CALL sd_vec2 SD_VARIANT(TX_ProjectParallel)(ECS_Handle *self, sd_vec3 pos, sd_vec2 midpoint) {
     TX_ParallelProjector *parallel_projector = ECS_GetComponent(self, TX_3D.ParallelProjector);
     sd_vec2 projected = sd_vec2_mlsa(sd_vxy(pos), sd_vec2_set(parallel_projector->slope.x, parallel_projector->slope.y), sd_vz(pos));
     return sd_vec2_mla(midpoint, projected, sd_vec2_set(parallel_projector->scale.x, -parallel_projector->scale.y));
 }
 
-sd_vec2 SD_VARIANT(TX_ProjectPerspective)(ECS_Handle *self, sd_vec3 pos, sd_vec2 midpoint) {
+SD_CALL sd_vec2 SD_VARIANT(TX_ProjectPerspective)(ECS_Handle *self, sd_vec3 pos, sd_vec2 midpoint) {
     TX_PerspectiveFOV *perspective_fov = ECS_GetComponent(self, TX_3D.PerspectiveFOV);
 
     sd_vec2 normalized = sd_vec2_create(sd_vx(pos), sd_float_negate(sd_vy(pos)));

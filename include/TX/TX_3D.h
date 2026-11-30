@@ -29,7 +29,7 @@ typedef struct TX_RasterThreadPool TX_RasterThreadPool;
 typedef struct TX_TriangleDraw TX_TriangleDraw;
 
 typedef xform3 (*TX_TransformCompositor)(ECS_Handle *self, xform3 lhs);
-typedef sd_vec2 (*TX_VertexProjector)(ECS_Handle *self, sd_vec3 pos, sd_vec2 midpoint);
+typedef SD_CALL sd_vec2 (*TX_VertexProjector)(ECS_Handle *self, sd_vec3 pos, sd_vec2 midpoint);
 typedef void (*TX_RasterScanner)(ECS_Handle *self, TX_CanvasTile tile, TX_TriangleDraw *triangle, int triangle_bounds[2]);
 
 typedef struct TX_MeshFace {
@@ -157,10 +157,10 @@ TX_RenderInstance *TX_InstanceWorldGeometry(TX_WorldGeometry *geometry, TX_Shade
 void TX_SetGeometryTransform(TX_WorldGeometry *geometry, xform3 transform);
 void TX_FreeWorldGeometry(TX_WorldGeometry *geometry);
 
-SD_DECLARE(sd_vec2, TX_ProjectParallel, ECS_Handle *, self, sd_vec3, point, sd_vec2, midpoint)
+SD_DECLARE_ATTR(SD_CALL, sd_vec2, TX_ProjectParallel, ECS_Handle *, self, sd_vec3, point, sd_vec2, midpoint)
 SD_DECLARE_VOID_RETURN(TX_ScanLinear, ECS_Handle *, self, TX_CanvasTile, tile, TX_TriangleDraw *, triangle, int [2], triangle_bounds)
 
-SD_DECLARE(sd_vec2, TX_ProjectPerspective, ECS_Handle *, self, sd_vec3, point, sd_vec2, midpoint)
+SD_DECLARE_ATTR(SD_CALL, sd_vec2, TX_ProjectPerspective, ECS_Handle *, self, sd_vec3, point, sd_vec2, midpoint)
 SD_DECLARE_VOID_RETURN(TX_ScanPerspective, ECS_Handle *, self, TX_CanvasTile, tile, TX_TriangleDraw *, triangle, int [2], triangle_bounds)
 
 void TX_SetPerspectiveFOV(ECS_Handle *self, float fov);
