@@ -35,4 +35,10 @@ void TX_DetachTileMap(ECS_Handle *self, ECS_Component(void) *component);
 void TX_InitTileMap(void *component, void *args);
 void TX_FreeTileMap(void *component);
 
+void TX_InitBackground(void *component, void *args);
+
+void TX_InitBlend(void *component, void *args);
+
+void TX_InitLayoutComposite(void *component, void *args);
+
 #endif /* TX_SHADE_C_H */

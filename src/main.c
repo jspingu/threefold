@@ -39,58 +39,75 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
             .width = WIDTH,
             .height = HEIGHT
         }},
-        { TX_Bitmap.WindowResize, &(TX_WindowResize) {
-            .strategy = TX_WINDOW_RESIZE_EXPAND,
-            .base_width = WIDTH,
-            .base_height = HEIGHT
-        }},
+        { TX_Bitmap.WindowResize, &(TX_WindowResize) { .strategy = TX_WINDOW_RESIZE_EXPAND }},
         { TX_UI.InputState, nullptr },
         { TX_Bitmap.TextureBank, nullptr },
         { TX_Bitmap.CubemapBank, nullptr },
         { TX_Bitmap.Canvas, &(TX_Canvas) {}},
-        { Components.GrabMouse, &(bool) {}},
-        { TX_UI.Layout, &(TX_Layout) {
-            .align = { TX_LAYOUT_ALIGN_START, TX_LAYOUT_ALIGN_END }
-        }}
+        { Components.GrabMouse, &(bool) {}}
     );
 
     ECS_AddChildren(root, 
         { /* UI world */
             ECS_Components(
                 { TX_3D.World, nullptr },
-                { TX_UI.Layout, &(TX_Layout) {
-                    .grow = { .x = 1 },
-                    .dim = { .y = 64 },
-                    .pad = { .x = 8, .y = 8 },
-                    .flow = TX_LAYOUT_FLOW_HORIZONTAL,
-                    .align = { TX_LAYOUT_ALIGN_START, TX_LAYOUT_ALIGN_END }
+                { TX_3D.ParallelProjector, &(TX_ParallelProjector) {
+                    .scale = { .x = 1, .y = 1 }
+                }},
+                { TX_3D.Rasterizer, &(TX_Rasterizer) {
+                    .project = SD_SELECT(TX_ProjectParallel),
+                    .scan = SD_SELECT(TX_ScanLinear)
                 }}
             ),
             ECS_Children(
-                { /* UI Rasterizer */
+                {
                     ECS_Components(
+                        { TX_3D.World, nullptr },
                         { TX_3D.ParallelProjector, &(TX_ParallelProjector) {
                             .scale = { .x = 1, .y = 1 }
                         }},
                         { TX_3D.Rasterizer, &(TX_Rasterizer) {
                             .project = SD_SELECT(TX_ProjectParallel),
                             .scan = SD_SELECT(TX_ScanLinear)
-                        }}
-                    )
-                },
-                {
-                    ECS_Components(
+                        }},
+                        { TX_Bitmap.Canvas, &(TX_Canvas) {}},
+                        { TX_Bitmap.WindowResize, &(TX_WindowResize) { .strategy = TX_WINDOW_RESIZE_EXPAND }},
+                        { TX_Shade.Color, &(TX_Color) { .r = 0.2, .b = 0.5, .a = 0.1 }},
+                        { TX_Shade.Background, nullptr },
+                        { TX_Shade.LayoutComposite, nullptr },
                         { TX_UI.Layout, &(TX_Layout) {
-                            .grow = { .x = 1, .y = 1 }
-                        }},
-                        { TX_UI.Text, &(TX_TextArgs) {
-                            .spritefont_path = "assets/txmono-9x16.png",
-                            .hchars = 19,
-                            .vchars = 5,
-                            .align = { TX_LAYOUT_ALIGN_CENTER, TX_LAYOUT_ALIGN_END }
-                        }},
-                        { Components.Stats, nullptr }
-                    )
+                            .pad = { .x = 8, .y = 8 },
+                            .flow = TX_LAYOUT_FLOW_HORIZONTAL,
+                            .align = { TX_LAYOUT_ALIGN_START, TX_LAYOUT_ALIGN_END },
+                            .shader_pipeline = (ECS_Component(TX_ShaderCall *) []) { TX_Shade.Background, TX_Shade.LayoutComposite, nullptr }
+                        }}
+                    ),
+                    ECS_Children({
+                        ECS_Components(
+                            { TX_3D.World, nullptr },
+                            { TX_3D.ParallelProjector, &(TX_ParallelProjector) {
+                                .scale = { .x = 1, .y = 1 }
+                            }},
+                            { TX_3D.Rasterizer, &(TX_Rasterizer) {
+                                .project = SD_SELECT(TX_ProjectParallel),
+                                .scan = SD_SELECT(TX_ScanLinear)
+                            }},
+                            { TX_Bitmap.Canvas, &(TX_Canvas) {}},
+                            { TX_Shade.LayoutComposite, nullptr },
+                            { TX_UI.Layout, &(TX_Layout) {
+                                .grow = { .x = 1, .y = 1 },
+                                .align = { TX_LAYOUT_ALIGN_START, TX_LAYOUT_ALIGN_END },
+                                .shader_pipeline = (ECS_Component(TX_ShaderCall *) []) { TX_Shade.LayoutComposite, nullptr }
+                            }},
+                            { TX_UI.Text, &(TX_TextArgs) {
+                                .spritefont_path = "assets/txmono-9x16.png",
+                                .hchars = 19,
+                                .vchars = 5,
+                                .align = { TX_LAYOUT_ALIGN_CENTER, TX_LAYOUT_ALIGN_END }
+                            }},
+                            { Components.Stats, nullptr }
+                        )
+                    })
                 }
             )
         },

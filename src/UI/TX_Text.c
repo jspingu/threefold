@@ -33,7 +33,8 @@ void TX_ArrangeText(ECS_Handle *self, vec2 pos, vec2 dim) {
 
             TX_InstanceWorldGeometry(new_chars[i].geometry,
                 (TX_ShaderCall []) { { SD_SELECT(TX_ShadeTileMap), new_chars[i].tile_map }, {}},
-                0, TX_RASTERIZER_ALPHA_SCISSOR
+                1, // temp, make LAYOUT_FILL public
+                TX_RASTERIZER_ALPHA_SCISSOR
             );
         }
     }

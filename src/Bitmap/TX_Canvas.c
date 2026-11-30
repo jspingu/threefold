@@ -8,6 +8,10 @@
 static constexpr int MIN_TILE_WIDTH = 64;
 
 static void TX_ResizeCanvasInternal(TX_Canvas *canvas, int width, int height) {
+    /* Ensure idempotence */
+    if (canvas->width == width && canvas->height == height)
+        return;
+
     size_t sd_size = sd_bounding_size(width) * height;
     int htiles = (width + canvas->tile_width - 1) / canvas->tile_width;
     int vtiles = (height + canvas->tile_width - 1) / canvas->tile_width;

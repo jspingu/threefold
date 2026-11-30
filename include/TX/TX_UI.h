@@ -22,16 +22,21 @@ typedef enum TX_LayoutAlign {
 typedef struct TX_InputState TX_InputState;
 
 typedef struct TX_Layout {
-    List(ECS_Handle *) *cls;
+    ECS_Handle *parent_layout;
+    List(ECS_Handle *) *child_layouts;
+
+    ECS_Handle *world;
+    TX_WorldGeometry *fill_geometry;
+    TX_WorldGeometry *clear_geometry;
+    TX_Mesh *rect;
+    ECS_Component(TX_ShaderCall) **shader_pipeline;
+    size_t nshaders;
+
     vec2 pos;
     vec2 dim, grow;
     vec2 pad, gap;
     TX_LayoutFlow flow;
     TX_LayoutAlign align[2];
-
-    TX_Mesh *rect;
-    TX_WorldGeometry *test_geom;
-    TX_Color *color;
 } TX_Layout;
 
 typedef struct TX_TextCharacter {

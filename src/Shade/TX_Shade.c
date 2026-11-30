@@ -59,5 +59,18 @@ void TX_RegisterShadeToECS(ECS *ecs) {
         .free = TX_FreeShaderCall
     });
 
+    TX_Shade.Background = ECS_RegisterComponent(ecs, TX_ShaderCall, {
+        .init = TX_InitBackground
+    });
+
+    TX_Shade.Blend = ECS_RegisterComponent(ecs, TX_ShaderCall, {
+        .init = TX_InitBlend
+    });
+
+    TX_Shade.LayoutComposite = ECS_RegisterComponent(ecs, TX_ShaderCall, {
+        .init = TX_InitLayoutComposite,
+        .free = TX_FreeShaderCall
+    });
+
     ECS_RegisterSystem(TX_SystemGroups.Transform, TX_TransformPointLight, TX_Shade.PointLight);
 }

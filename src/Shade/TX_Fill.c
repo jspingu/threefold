@@ -41,10 +41,7 @@ SD_CALL sd_vec4 SD_VARIANT(TX_ShadeTileMap)(void *state, sd_vec4 col, TX_ShaderP
         tile_map->y * tile_map->tile_height
     ), *fragment->ts, tile_unit);
 
-    // temporary blending with background color for text rendering, remove later
-    sd_vec4 sample = TX_SampleBilinear(tile_map->texture, uts);
-    sd_vec3 blend = sd_vec3_blends(sd_vxyz(*fragment->bg), sd_vxyz(sample), sd_vw(sample));
-    return sd_vec4_create(blend, sd_vw(sample));
+    return TX_SampleBilinear(tile_map->texture, uts);
 }
 
 #ifndef SD_SRC_VARIANT

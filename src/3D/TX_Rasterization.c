@@ -435,7 +435,6 @@ static void QueueFlagBatchTriangles(ECS_Handle *self, TX_FlagBatch *fb) {
 
                 /* Queue triangle draw to rasterizer */
                 List_Push(rasterizer->triangles, triangle);
-
             }
         }
     });

@@ -58,6 +58,7 @@ SRCS_VECTORIZE += $(SRCDIR)/Bitmap/TX_Window.c
 SRCS_VECTORIZE += $(SRCDIR)/Bitmap/TX_Canvas.c
 SRCS_VECTORIZE += $(SRCDIR)/Shade/TX_Lighting.c
 SRCS_VECTORIZE += $(SRCDIR)/Shade/TX_Fill.c
+SRCS_VECTORIZE += $(SRCDIR)/Shade/TX_Composite.c
 SRCS_VECTORIZE += $(SRCDIR)/LocalComponents.c
 
 OBJS_VECTORIZE_AVX512F = $(SRCS_VECTORIZE:%.c=$(BLDDIR)/%_avx512f.o)

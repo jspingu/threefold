@@ -76,6 +76,13 @@ typedef struct TX_TileMap {
     int x, y;
 } TX_TileMap;
 
+typedef struct TX_LayoutComposite {
+    sd_vec4 *color;
+    int width, height;
+    int pitch;
+    int unit;
+} TX_LayoutComposite;
+
 struct TX_Shade {
     ECS_Component(TX_LightEnvironment *) *LightEnvironment;
     ECS_Component(TX_PointLight) *PointLight;
@@ -86,6 +93,9 @@ struct TX_Shade {
     ECS_Component(TX_ShaderCall) *TileMap;
     ECS_Component(TX_ShaderCall) *Lighting;
     ECS_Component(TX_ShaderCall) *Sky;
+    ECS_Component(TX_ShaderCall) *Background;
+    ECS_Component(TX_ShaderCall) *Blend;
+    ECS_Component(TX_ShaderCall) *LayoutComposite;
 };
 
 extern struct TX_Shade TX_Shade;
@@ -96,5 +106,8 @@ TX_SHADER_DECLARE(TX_ShadeTextureMap)
 TX_SHADER_DECLARE(TX_ShadeTileMap)
 TX_SHADER_DECLARE(TX_ShadeLighting)
 TX_SHADER_DECLARE(TX_ShadeSky)
+TX_SHADER_DECLARE(TX_ShadeBackground)
+TX_SHADER_DECLARE(TX_ShadeBlend)
+TX_SHADER_DECLARE(TX_ShadeLayoutComposite)
 
 #endif /* TX_SHADE_H */
