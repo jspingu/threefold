@@ -66,15 +66,13 @@ DEPS_VECTORIZE_SVE = $(SRCS_VECTORIZE:%.c=$(BLDDIR)/%_sve.d)
 DEPS_VECTORIZE_NEON = $(SRCS_VECTORIZE:%.c=$(BLDDIR)/%_neon.d)
 DEPS_VECTORIZE_RVV = $(SRCS_VECTORIZE:%.c=$(BLDDIR)/%_rvv.d)
 
-PREDEFINED_MACROS := $(shell $(CC) $(CFLAGS) -E -dM - < /dev/null)
-PREDEFINED_MACROS := $(filter-out __ARM_NEON_SVE_BRIDGE,$(PREDEFINED_MACROS))
-PREDEFINED_MACROS := $(filter-out __riscv_vector,$(PREDEFINED_MACROS))
-PREDEFINED_MACROS := $(filter-out __riscv_v_%,$(PREDEFINED_MACROS))
+PREDEFINED_MACROS := $(shell $(CC) $(CFLAGS) $(OPTFLAGS) -E -dM - < /dev/null)
 
-TARGET_ARCH := $(findstring x86_64,$(PREDEFINED_MACROS)) $(findstring i386,$(PREDEFINED_MACROS)) \
-               $(findstring aarch64,$(PREDEFINED_MACROS)) $(findstring arm,$(PREDEFINED_MACROS)) \
-               $(findstring riscv,$(PREDEFINED_MACROS))
-TARGET_ARCH := $(firstword $(TARGET_ARCH))
+TARGET_ARCH = $(firstword $(if $(findstring __x86_64__,$(PREDEFINED_MACROS)),x86_64)   \
+                          $(if $(findstring __i386__,$(PREDEFINED_MACROS)),i386)       \
+			              $(if $(findstring __aarch64__,$(PREDEFINED_MACROS)),aarch64) \
+						  $(if $(findstring __arm__,$(PREDEFINED_MACROS)),arm)         \
+			              $(if $(findstring __riscv,$(PREDEFINED_MACROS)),riscv))
 
 ifeq ($(TARGET_ARCH),x86_64)
 POSSIBLE_SIMD_EXTENSIONS = AVX512F AVX2
@@ -91,19 +89,19 @@ endif
 ifeq ($(TARGET_ARCH),arm)
 POSSIBLE_SIMD_EXTENSIONS = NEON
 # On 32-bit ARM, we need to enable the FPU for vectorized objects while respecting the floating-point calling convention
-ARM_VECTORIZATION_FLOAT_ABI = $(word 2,$(findstring __ARM_PCS_VFP,$(PREDEFINED_MACROS)) hard softfp)
+ARM_VECTORIZATION_FLOAT_ABI = $(if $(findstring __ARM_PCS_VFP,$(PREDEFINED_MACROS)),hard,softfp)
 endif
 
 ifeq ($(TARGET_ARCH),riscv)
 POSSIBLE_SIMD_EXTENSIONS = RVV
 endif
 
-AVAILABLE_SIMD_EXTENSIONS = $(findstring AVX512F,$(PREDEFINED_MACROS))                     \
-                            $(findstring AVX2,$(PREDEFINED_MACROS))                        \
-                            $(findstring SSE2,$(PREDEFINED_MACROS))                        \
-                            $(findstring SVE,$(PREDEFINED_MACROS))                         \
-                            $(findstring NEON,$(PREDEFINED_MACROS))                        \
-                            $(patsubst %,RVV,$(findstring __riscv_v,$(PREDEFINED_MACROS)))
+AVAILABLE_SIMD_EXTENSIONS = $(if $(findstring __AVX512F__,$(PREDEFINED_MACROS)),AVX512F)   \
+                            $(if $(findstring __AVX2__,$(PREDEFINED_MACROS)),AVX2)         \
+                            $(if $(findstring __SSE2__,$(PREDEFINED_MACROS)),SSE2)         \
+                            $(if $(findstring __ARM_FEATURE_SVE,$(PREDEFINED_MACROS)),SVE) \
+                            $(if $(findstring __ARM_NEON,$(PREDEFINED_MACROS)),NEON)       \
+                            $(if $(findstring __riscv_v ,$(PREDEFINED_MACROS)),RVV)
 
 BASE_SIMD_EXTENSION = $(firstword $(AVAILABLE_SIMD_EXTENSIONS))
 SIMD_VARIANTS = $(filter-out $(AVAILABLE_SIMD_EXTENSIONS),$(POSSIBLE_SIMD_EXTENSIONS))
