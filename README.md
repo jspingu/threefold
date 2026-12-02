@@ -12,11 +12,30 @@
 ```bash
 git clone https://github.com/jspingu/threefold.git
 cd threefold
-make
+make -j
 ./out
 ```
 
 Press `Esc` to toggle control. Look around with the mouse, move with WASD, Shift, and Space. Scroll the mouse wheel to change the field of view.
+
+## Emscripten
+
+Emscripten builds are supported. Install [emsdk](https://emscripten.org/docs/getting_started/downloads.html) and ensure the SDK tools are in your PATH.
+
+First build the SDL3 port:
+
+```bash
+embuilder build sdl3
+```
+
+Then build and run:
+
+```bash
+emmake make -j
+emrun out.html
+```
+
+Relaxed SIMD is required. You may encounter issues on Safari, where [support for this feature is still experimental](https://webassembly.org/features/).
 
 ## Vectorization Options
 
@@ -25,7 +44,7 @@ By default, vectorized function variants are built for all supported SIMD extens
 To build a tailored binary with static dispatch instead:
 
 ```bash
-CFLAGS="-march=native" VECTORIZATION="static" make
+CFLAGS="-march=native" VECTORIZATION="static" make -j
 ```
 
 ### Supported extensions
@@ -42,12 +61,15 @@ ARM
 RISC-V
 - RVV (V)
 
+WASM
+- SIMD128 (relaxed)
+
 ### AArch64
 
 Currently, runtime SVE detection relies on `__builtin_cpu_supports("sve")`, which seems to only be available on Clang. Set `CC=clang` if targeting AArch64 with dynamic dispatch and GCC builds fail with `error: implicit declaration of function ‘__builtin_cpu_supports’`.
 
 ```bash
-CC=clang make
+CC=clang make -j
 ```
 
 # Showcase

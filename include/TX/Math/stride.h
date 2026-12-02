@@ -5,8 +5,6 @@
  *  - x86: SSE2, AVX2, AVX512F
  *  - ARM: NEON (v7), SVE
  *  - RISC-V: RVV (V)
- *
- *  Untested:
  *  - WASM: SIMD128 (relaxed)
  */
 

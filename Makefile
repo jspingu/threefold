@@ -33,6 +33,15 @@ $(error Invalid vectorization option '$(VECTORIZATION)'. Valid options are 'stat
 endif
 endif
 
+ifdef EMSCRIPTEN
+CFLAGS += -pthread -mrelaxed-simd
+LDFLAGS += -pthread -sPROXY_TO_PTHREAD -sPTHREAD_POOL_SIZE=navigator.hardwareConcurrency
+LDFLAGS += -sALLOW_MEMORY_GROWTH=1 -sGROWABLE_ARRAYBUFFERS=2 -sMAXIMUM_MEMORY=1gb
+LDFLAGS += --embed-file assets/Nalovardo
+LDFLAGS += --embed-file assets/teapot_surface1.norm
+LDFLAGS += --embed-file assets/txmono-9x16.png
+endif
+
 SRCDIR = src
 BLDBASE = build
 BLDDIR = $(BLDBASE)/$(BUILD)
@@ -40,7 +49,7 @@ BLDDIR = $(BLDBASE)/$(BUILD)
 SRCS = $(call rwildcard,$(SRCDIR),*.c)
 OBJS = $(SRCS:%.c=$(BLDDIR)/%.o)
 DEPS = $(SRCS:%.c=$(BLDDIR)/%.d)
-BIN = out
+BIN = out$(if $(EMSCRIPTEN),.html)
 
 SRCS_VECTORIZE += $(SRCDIR)/3D/TX_Rasterization.c
 SRCS_VECTORIZE += $(SRCDIR)/3D/TX_Geometry.c
@@ -71,7 +80,8 @@ TARGET_ARCH = $(firstword $(if $(findstring __x86_64__,$(PREDEFINED_MACROS)),x86
                           $(if $(findstring __i386__,$(PREDEFINED_MACROS)),i386)       \
 			              $(if $(findstring __aarch64__,$(PREDEFINED_MACROS)),aarch64) \
 						  $(if $(findstring __arm__,$(PREDEFINED_MACROS)),arm)         \
-			              $(if $(findstring __riscv,$(PREDEFINED_MACROS)),riscv))
+			              $(if $(findstring __riscv,$(PREDEFINED_MACROS)),riscv)       \
+			              $(if $(findstring __wasm__,$(PREDEFINED_MACROS)),wasm))
 
 ifeq ($(TARGET_ARCH),x86_64)
 POSSIBLE_SIMD_EXTENSIONS = AVX512F AVX2
@@ -95,12 +105,13 @@ ifeq ($(TARGET_ARCH),riscv)
 POSSIBLE_SIMD_EXTENSIONS = RVV
 endif
 
-AVAILABLE_SIMD_EXTENSIONS = $(if $(findstring __AVX512F__,$(PREDEFINED_MACROS)),AVX512F)   \
-                            $(if $(findstring __AVX2__,$(PREDEFINED_MACROS)),AVX2)         \
-                            $(if $(findstring __SSE2__,$(PREDEFINED_MACROS)),SSE2)         \
-                            $(if $(findstring __ARM_FEATURE_SVE,$(PREDEFINED_MACROS)),SVE) \
-                            $(if $(findstring __ARM_NEON,$(PREDEFINED_MACROS)),NEON)       \
-                            $(if $(findstring __riscv_v ,$(PREDEFINED_MACROS)),RVV)
+AVAILABLE_SIMD_EXTENSIONS = $(if $(findstring __AVX512F__,$(PREDEFINED_MACROS)),AVX512F)           \
+                            $(if $(findstring __AVX2__,$(PREDEFINED_MACROS)),AVX2)                 \
+                            $(if $(findstring __SSE2__,$(PREDEFINED_MACROS)),SSE2)                 \
+                            $(if $(findstring __ARM_FEATURE_SVE,$(PREDEFINED_MACROS)),SVE)         \
+                            $(if $(findstring __ARM_NEON,$(PREDEFINED_MACROS)),NEON)               \
+                            $(if $(findstring __riscv_v ,$(PREDEFINED_MACROS)),RVV)                \
+                            $(if $(findstring __wasm_relaxed_simd__,$(PREDEFINED_MACROS)),SIMD128)
 
 BASE_SIMD_EXTENSION = $(firstword $(AVAILABLE_SIMD_EXTENSIONS))
 SIMD_VARIANTS = $(filter-out $(AVAILABLE_SIMD_EXTENSIONS),$(POSSIBLE_SIMD_EXTENSIONS))
@@ -165,6 +176,6 @@ $(BLDDIR)/gamma.c: scripts/gengamma.c
 .PHONY: clean
 clean:
 	find $(BLDBASE) -type f -exec rm -f {} +
-	rm -f $(BIN)
+	rm -f $(BIN) $(if $(EMSCRIPTEN),$(BIN:%.html=%.js) $(BIN:%.html=%.wasm))
 
 -include $(DEPS_VECTORIZE) $(DEPS)

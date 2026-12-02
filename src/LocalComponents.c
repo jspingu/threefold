@@ -22,6 +22,8 @@ char *SD_VARIANT(GetSIMDBackend)(void) {
     return "neon";
 #elifdef __riscv_v
     return "rvv";
+#elifdef __wasm_relaxed_simd__
+    return "simd128";
 #else
     return "scalar";
 #endif

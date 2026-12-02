@@ -129,7 +129,7 @@ void TX_InitWindow(void *component, void *args) {
         window_args->title,
         window_args->width,
         window_args->height,
-        SDL_WINDOW_RESIZABLE | SDL_WINDOW_FULLSCREEN | SDL_WINDOW_HIGH_PIXEL_DENSITY,
+        SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY,
         &window->window,
         &window->renderer
     );
