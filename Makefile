@@ -78,10 +78,10 @@ PREDEFINED_MACROS := $(shell $(CC) $(CFLAGS) $(OPTFLAGS) -E -dM - < /dev/null)
 
 TARGET_ARCH = $(firstword $(if $(findstring __x86_64__,$(PREDEFINED_MACROS)),x86_64)   \
                           $(if $(findstring __i386__,$(PREDEFINED_MACROS)),i386)       \
-			              $(if $(findstring __aarch64__,$(PREDEFINED_MACROS)),aarch64) \
-						  $(if $(findstring __arm__,$(PREDEFINED_MACROS)),arm)         \
-			              $(if $(findstring __riscv,$(PREDEFINED_MACROS)),riscv)       \
-			              $(if $(findstring __wasm__,$(PREDEFINED_MACROS)),wasm))
+                          $(if $(findstring __aarch64__,$(PREDEFINED_MACROS)),aarch64) \
+                          $(if $(findstring __arm__,$(PREDEFINED_MACROS)),arm)         \
+                          $(if $(findstring __riscv,$(PREDEFINED_MACROS)),riscv)       \
+                          $(if $(findstring __wasm__,$(PREDEFINED_MACROS)),wasm))
 
 ifeq ($(TARGET_ARCH),x86_64)
 POSSIBLE_SIMD_EXTENSIONS = AVX512F AVX2
