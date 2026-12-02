@@ -4,8 +4,7 @@ PREFIX ?= /usr/local
 BUILD ?= release
 VECTORIZATION ?= dynamic
 
-# Must compile with clang for now to use __builtin_cpu_supports("sve")
-CC = clang
+CC ?= gcc
 CFLAGS += $(shell pkg-config --cflags sdl3) -Iinclude -Wall -Wextra -Wpedantic -std=c23
 DEPFLAGS += -MMD -MP
 LDFLAGS += $(shell pkg-config --libs sdl3) -Wno-lto-type-mismatch

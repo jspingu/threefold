@@ -48,7 +48,7 @@ jobs:
         if: runner.os == 'Windows'
         shell: msys2 {0}
         run: |
-          LDFLAGS=-fuse-ld=lld make
+          CC=clang LDFLAGS=-fuse-ld=lld make
 
       - name: Build (${{ runner.arch }} MacOS)
         if: runner.os == 'macOS'
@@ -58,5 +58,5 @@ jobs:
       - name: Build (${{ runner.arch }} Linux)
         if: runner.os == 'Linux'
         run: |
-          make
+          CC=clang make
 

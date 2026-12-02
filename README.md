@@ -1,13 +1,13 @@
 # Quick Start
 
-### Requirements
+## Requirements
 
-- C23 Clang
+- GCC-compatible C23 compiler
 - Make
 - pkg-config
 - SDL3
 
-### Clone, Build, & Run
+## Clone, Build, & Run
 
 ```bash
 git clone https://github.com/jspingu/threefold.git
@@ -18,7 +18,7 @@ make
 
 Press `Esc` to toggle control. Look around with the mouse, move with WASD, Shift, and Space. Scroll the mouse wheel to change the field of view.
 
-### Vectorization Options
+## Vectorization Options
 
 By default, vectorized function variants are built for all supported SIMD extensions on the target architecture and called through dynamic dispatch.
 
@@ -28,10 +28,27 @@ To build a tailored binary with static dispatch instead:
 CFLAGS="-march=native" VECTORIZATION="static" make
 ```
 
-Supported extensions:
-- x86: SSE2, AVX2, AVX512F
-- ARM: NEON (v7), SVE
-- RISC-V: RVV (V)
+### Supported extensions
+
+x86
+- SSE2
+- AVX2
+- AVX512F
+
+ARM
+- NEON (v7)
+- SVE
+
+RISC-V
+- RVV (V)
+
+### AArch64
+
+Currently, runtime SVE detection relies on `__builtin_cpu_supports("sve")`, which seems to only be available on Clang. Set `CC=clang` if targeting AArch64 with dynamic dispatch and GCC builds fail with `error: implicit declaration of function ‘__builtin_cpu_supports’`.
+
+```bash
+CC=clang make
+```
 
 # Showcase
 
