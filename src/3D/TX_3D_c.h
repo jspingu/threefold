@@ -89,7 +89,6 @@ typedef struct TX_RasterThreadPool {
     SDL_AtomicInt tile;
 } TX_RasterThreadPool;
 
-SD_DECLARE_VOID_RETURN(TX_RenderWorld, ECS_Handle *, self)
 SD_DECLARE(int, TX_RasterWorker, void *, data)
 
 void TX_InitMeshPrimitive(void *component, void *args);

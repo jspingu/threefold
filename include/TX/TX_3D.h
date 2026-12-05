@@ -50,12 +50,13 @@ typedef struct TX_TriangleDraw {
 
 typedef struct TX_Rasterizer {
     ECS_Handle *world;
-    ECS_Handle *target;
+    ECS_Handle *canvas;
     ECS_Handle *thread_pool;
     List(TX_TriangleDraw) *triangles;
     TX_VertexProjector project;
     TX_RasterScanner scan;
     float near;
+    bool render_tick;
 } TX_Rasterizer;
 
 typedef struct TX_ParallelProjector {
@@ -164,5 +165,8 @@ SD_DECLARE_ATTR(SD_CALL, sd_vec2, TX_ProjectPerspective, ECS_Handle *, self, sd_
 SD_DECLARE_VOID_RETURN(TX_ScanPerspective, ECS_Handle *, self, TX_CanvasTile, tile, TX_TriangleDraw *, triangle, int [2], triangle_bounds)
 
 void TX_SetPerspectiveFOV(ECS_Handle *self, float fov);
+
+SD_DECLARE_VOID_RETURN(TX_RenderWorld, ECS_Handle *, self, ECS_Handle *, world_ent, ECS_Handle *, canvas_ent)
+void TX_TickRasterizer(ECS_Handle *self);
 
 #endif /* TX_3D_H */

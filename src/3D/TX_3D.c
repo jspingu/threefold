@@ -49,6 +49,6 @@ void TX_Register3DToECS(ECS *ecs) {
     TX_3D.Rect = ECS_RegisterComponent(ecs, TX_Rect, {});
     TX_3D.Cubemap = ECS_RegisterComponent(ecs, TX_Cubemap, {});
 
-    ECS_RegisterSystem(TX_SystemGroups.Render, SD_SELECT(TX_RenderWorld), TX_3D.Rasterizer);
+    ECS_RegisterSystem(TX_SystemGroups.Render, TX_TickRasterizer, TX_3D.Rasterizer);
     ECS_RegisterSystem(TX_SystemGroups.Transform, TX_TransformModel, TX_3D.Model);
 }

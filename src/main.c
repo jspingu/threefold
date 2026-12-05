@@ -128,7 +128,8 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
                         { TX_3D.Rasterizer, &(TX_Rasterizer) {
                             .project = SD_SELECT(TX_ProjectPerspective),
                             .scan = SD_SELECT(TX_ScanPerspective),
-                            .near = 1
+                            .near = 1,
+                            .render_tick = true
                         }},
                         { TX_3D.Position, &(vec3) {}},
                         { TX_3D.Basis, (mat3x3 []) { mat3x3_identity }},

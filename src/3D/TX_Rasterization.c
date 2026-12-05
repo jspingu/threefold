@@ -64,7 +64,7 @@ static int CompareTriangles(const void *a, const void *b) {
 
 void SD_VARIANT(TX_ScanLinear)(ECS_Handle *self, TX_CanvasTile tile, TX_TriangleDraw *triangle, int triangle_bounds[2]) {
     TX_Rasterizer *rasterizer = ECS_GetComponent(self, TX_3D.Rasterizer);
-    TX_Canvas *canvas = ECS_GetComponent(rasterizer->target, TX_Bitmap.Canvas);
+    TX_Canvas *canvas = ECS_GetComponent(rasterizer->canvas, TX_Bitmap.Canvas);
     xform3 scalar_vs2ws_xform = TX_GetTransform(self);
 
     sd_vec3 vs2ws_xform_i = sd_vec3_set(scalar_vs2ws_xform.basis.x.x, scalar_vs2ws_xform.basis.x.y, scalar_vs2ws_xform.basis.x.z);
@@ -168,7 +168,7 @@ void SD_VARIANT(TX_ScanLinear)(ECS_Handle *self, TX_CanvasTile tile, TX_Triangle
 
 void SD_VARIANT(TX_ScanPerspective)(ECS_Handle *self, TX_CanvasTile tile, TX_TriangleDraw *triangle, int triangle_bounds[2]) {
     TX_Rasterizer *rasterizer = ECS_GetComponent(self, TX_3D.Rasterizer);
-    TX_Canvas *canvas = ECS_GetComponent(rasterizer->target, TX_Bitmap.Canvas);
+    TX_Canvas *canvas = ECS_GetComponent(rasterizer->canvas, TX_Bitmap.Canvas);
     TX_PerspectiveFOV *perspective_fov = ECS_GetComponent(self, TX_3D.PerspectiveFOV);
     xform3 scalar_vs2ws_xform = TX_GetTransform(self);
 
@@ -344,7 +344,7 @@ static void RenderToCanvasTile(TX_RasterWorkerData *wd, TX_CanvasTile tile) {
 
 static void QueueFlagBatchTriangles(ECS_Handle *self, TX_FlagBatch *fb) {
     TX_Rasterizer *rasterizer = ECS_GetComponent(self, TX_3D.Rasterizer);
-    TX_Canvas *canvas = ECS_GetComponent(rasterizer->target, TX_Bitmap.Canvas);
+    TX_Canvas *canvas = ECS_GetComponent(rasterizer->canvas, TX_Bitmap.Canvas);
 
     List_ForEach(fb->instances, instance, {
         TX_MeshFace *faces = instance->geometry->mesh->faces;
@@ -460,10 +460,10 @@ exit:
     return 0;
 }
 
-void SD_VARIANT(TX_RenderWorld)(ECS_Handle *self) {
+void SD_VARIANT(TX_RenderWorld)(ECS_Handle *self, ECS_Handle *world_ent, ECS_Handle *canvas_ent) {
     TX_Rasterizer *rasterizer = ECS_GetComponent(self, TX_3D.Rasterizer);
-    TX_World *world = ECS_GetComponent(rasterizer->world, TX_3D.World);
-    TX_Canvas *canvas = ECS_GetComponent(rasterizer->target, TX_Bitmap.Canvas);
+    TX_World *world = ECS_GetComponent(world_ent, TX_3D.World);
+    TX_Canvas *canvas = ECS_GetComponent(canvas_ent, TX_Bitmap.Canvas);
     TX_RasterThreadPool *pool = ECS_GetComponent(rasterizer->thread_pool, TX_3D.RasterThreadPool);
 
     /* Transform registered world geometry */
@@ -573,6 +573,15 @@ void SD_VARIANT(TX_RenderWorld)(ECS_Handle *self) {
 
 #ifndef SD_SRC_VARIANT
 
+void TX_TickRasterizer(ECS_Handle *self) {
+    TX_Rasterizer *rasterizer = ECS_GetComponent(self, TX_3D.Rasterizer);
+
+    if (!rasterizer->render_tick)
+        return;
+
+    TX_RenderWorld(self, rasterizer->world, rasterizer->canvas);
+}
+
 void TX_InitRasterThreadPool(void *component, void *args) {
     (void)args;
     TX_RasterThreadPool *pool = component;
@@ -615,19 +624,14 @@ void TX_FreeRasterThreadPool(void *component) {
 void TX_AttachRasterizer(ECS_Handle *self, ECS_Component(void) *component) {
     TX_Rasterizer *rasterizer = ECS_GetComponent(self, component);
     rasterizer->world = ECS_GetAncestorWithComponent(self, TX_3D.World, true);
-    rasterizer->target = ECS_GetAncestorWithComponent(self, TX_Bitmap.Canvas, true);
+    rasterizer->canvas = ECS_GetAncestorWithComponent(self, TX_Bitmap.Canvas, true);
     rasterizer->thread_pool = ECS_GetAncestorWithComponent(self, TX_3D.RasterThreadPool, true);
 }
 
 void TX_InitRasterizer(void *component, void *args) {
-    TX_Rasterizer *rasterizer = component, *rasterizer_args = args;
-
-    *rasterizer = (TX_Rasterizer) {
-        .project = rasterizer_args->project,
-        .scan = rasterizer_args->scan,
-        .near = rasterizer_args->near,
-        .triangles = List_Create(TX_TriangleDraw),
-    };
+    TX_Rasterizer *rasterizer = component;
+    SDL_memcpy(rasterizer, args, sizeof(TX_Rasterizer));
+    rasterizer->triangles = List_Create(TX_TriangleDraw);
 }
 
 void TX_FreeRasterizer(void *component) {
