@@ -100,26 +100,43 @@ size_t ECS_GetChildCount(ECS_Handle *e) {
     return List_Length(e->ecs->headers[e->index].children);
 }
 
-ECS_Handle *ECS_GetAncestorWithComponent(ECS_Handle *e, void *component, bool inclusive) {
+ECS_Handle *ECS_GetAncestorWithComponents(ECS_Handle *e, void **components, bool inclusive) {
     for (ECS_Handle *ancestor = inclusive ? e : ECS_GetParent(e); ancestor; ancestor = ECS_GetParent(ancestor)) {
-        if (ECS_GetComponentActual(ancestor, component))
-            return ancestor;
+        for (void **component = components; *component; ++component) {
+            if (!ECS_GetComponentActual(ancestor, *component))
+                goto next_ancestor;
+        }
+
+        return ancestor;
+next_ancestor:
+    }
+
+    return nullptr;
+}
+
+ECS_Handle *ECS_GetAncestorWithComponent(ECS_Handle *e, void *component, bool inclusive) {
+    return ECS_GetAncestorWithComponents(e, (void *[]) { component, nullptr }, inclusive);
+}
+
+ECS_Handle *ECS_GetDescendantWithComponents(ECS_Handle *e, void **components, bool inclusive) {
+    for (size_t index = e->index + !inclusive, count = inclusive ? 1 : ECS_GetChildCount(e); count; ++index) {
+        ECS_Handle *descendant = e->ecs->headers[index].self;
+
+        for (void **component = components; *component; ++component) {
+            if (!ECS_GetComponentActual(descendant, *component))
+                goto next_descendant;
+        }
+
+        return descendant;
+next_descendant:
+        count += ECS_GetChildCount(descendant) - 1;
     }
 
     return nullptr;
 }
 
 ECS_Handle *ECS_GetDescendantWithComponent(ECS_Handle *e, void *component, bool inclusive) {
-    for (size_t index = e->index + !inclusive, count = inclusive ? 1 : ECS_GetChildCount(e); count; ++index) {
-        ECS_Handle *descendant = e->ecs->headers[index].self;
-
-        if (ECS_GetComponentActual(descendant, component))
-            return descendant;
-
-        count += ECS_GetChildCount(descendant) - 1;
-    }
-
-    return nullptr;
+    return ECS_GetDescendantWithComponents(e, (void *[]) { component, nullptr }, inclusive);
 }
 
 void ECS_AttachComponentsActual(ECS_Handle *e, ECS_ComponentConstruction *ccs) {

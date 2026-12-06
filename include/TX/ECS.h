@@ -75,31 +75,33 @@ typedef struct ECS_Construction {
     size_t nchildren;
 } ECS_Construction;
 
-void *ECS_GetComponentActual(ECS_Handle *e, void *component);
+void *ECS_GetComponentActual(ECS_Handle *e, ECS_Component(void) *component);
 ECS_Handle *ECS_GetParent(ECS_Handle *e);
 ECS_Handle **ECS_GetChildren(ECS_Handle *e);
 size_t ECS_GetChildCount(ECS_Handle *e);
 
-ECS_Handle *ECS_GetAncestorWithComponent(ECS_Handle *e, void *component, bool inclusive);
-ECS_Handle *ECS_GetDescendantWithComponent(ECS_Handle *e, void *component, bool inclusive);
+ECS_Handle *ECS_GetAncestorWithComponents(ECS_Handle *e, ECS_Component(void) **components, bool inclusive);
+ECS_Handle *ECS_GetAncestorWithComponent(ECS_Handle *e, ECS_Component(void) *component, bool inclusive);
+ECS_Handle *ECS_GetDescendantWithComponents(ECS_Handle *e, ECS_Component(void) **components, bool inclusive);
+ECS_Handle *ECS_GetDescendantWithComponent(ECS_Handle *e, ECS_Component(void) *component, bool inclusive);
 
 void ECS_AttachComponentsActual(ECS_Handle *e, ECS_ComponentConstruction *components);
-void ECS_DetachComponentsActual(ECS_Handle *e, void **components);
+void ECS_DetachComponentsActual(ECS_Handle *e, ECS_Component(void) **components);
 void ECS_AddChildrenActual(ECS_Handle *e, ECS_Construction *children);
 
 ECS_Handle *ECS_NextEntity(ECS_Handle *e);
 ECS_Handle *ECS_PrevEntity(ECS_Handle *e);
-bool ECS_EntityMatchesSystem(ECS_Handle *e, void *system_group, size_t index);
+bool ECS_EntityMatchesSystem(ECS_Handle *e, ECS_SystemGroup(void) *system_group, size_t index);
 
 void ECS_FreeEntity(ECS_Handle *e);
 
-void *ECS_RegisterComponentActual(ECS *ecs, size_t component_size, ECS_ComponentCallbacks callbacks);
-void *ECS_RegisterSystemGroup(ECS *ecs);
-SDL_FunctionPointer *ECS_RegisterSystemActual(void *system_group, void **dependencies);
+ECS_Component(void) *ECS_RegisterComponentActual(ECS *ecs, size_t component_size, ECS_ComponentCallbacks callbacks);
+ECS_SystemGroup(void) *ECS_RegisterSystemGroup(ECS *ecs);
+SDL_FunctionPointer *ECS_RegisterSystemActual(ECS_SystemGroup(void) *system_group, ECS_Component(void) **dependencies);
 
-ECS *ECS_GetSystemGroupECS(void *system_group);
-size_t ECS_GetSystemGroupLength(void *system_group);
-SDL_FunctionPointer ECS_GetSystemGroupCallback(void *system_group, size_t system_index);
+ECS *ECS_GetSystemGroupECS(ECS_SystemGroup(void) *system_group);
+size_t ECS_GetSystemGroupLength(ECS_SystemGroup(void) *system_group);
+SDL_FunctionPointer ECS_GetSystemGroupCallback(ECS_SystemGroup(void) *system_group, size_t system_index);
 
 ECS_Handle *ECS_GetRoot(ECS *ecs);
 ECS_Handle *ECS_GetLast(ECS *ecs);
