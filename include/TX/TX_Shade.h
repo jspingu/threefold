@@ -12,7 +12,7 @@ typedef struct TX_ShaderParams TX_ShaderParams;
 typedef SD_CALL sd_vec4 (*TX_FragmentShader)(void *state, sd_vec4 col, TX_ShaderParams *fragment);
 
 typedef struct TX_ShaderParams {
-    sd_vec4 *bg;
+    sd_vec3 *bg;
     sd_vec3 *vs;
     sd_vec3 *nrml;
     sd_vec2 *ts;
@@ -106,7 +106,6 @@ TX_SHADER_DECLARE(TX_ShadeTextureMap)
 TX_SHADER_DECLARE(TX_ShadeTileMap)
 TX_SHADER_DECLARE(TX_ShadeLighting)
 TX_SHADER_DECLARE(TX_ShadeSky)
-TX_SHADER_DECLARE(TX_ShadeBackground)
 TX_SHADER_DECLARE(TX_ShadeBlend)
 TX_SHADER_DECLARE(TX_ShadeLayoutComposite)
 

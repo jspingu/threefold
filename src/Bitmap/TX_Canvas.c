@@ -22,7 +22,7 @@ static void TX_ResizeCanvasInternal(TX_Canvas *canvas, int width, int height) {
     canvas->width = width;
     canvas->height = height;
     canvas->pitch = sd_bounding_length(width) * sd_length();
-    canvas->color = SDL_aligned_alloc(SD_ALIGN, sd_size * 4);
+    canvas->color = SDL_aligned_alloc(SD_ALIGN, sd_size * 3);
     canvas->depth = SDL_aligned_alloc(SD_ALIGN, sd_size);
     canvas->tiles = SDL_malloc(sizeof(TX_CanvasTile) * ntiles);
     canvas->ntiles = ntiles;

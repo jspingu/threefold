@@ -42,8 +42,10 @@ void TX_PropagateLayout(ECS_Handle *self, vec2 pos, vec2 dim) {
     float bottom = SDL_floorf(pos.y - dim.y / 2 + 0.5);
     float top = SDL_floorf(pos.y + dim.y / 2 + 0.5);
 
-    // Slow (120fps -> 60fps)! Several full screen draws with layout compositing, with most pixels being transparent
-    // TODO: Make compositing optional and only use it when necessary (rounded corners, borders, scrolling, fading, etc.)
+    // needs an overhaul, made some wrong design decisions
+    // trying to emulate web style ui, which has some kind of mixture of back-to-front and front-to-back compositing
+    // eg. stacked divs with transparent backgrounds will blend back-to-front, and at the same time, setting opacity on one
+    // of them will have that blended result be blended front-to-back with the background
 
     /* Resize internal canvas and rectangle */
     TX_ResizeCanvas(self, (vec2) { .x = right - left, .y = top - bottom });
@@ -51,7 +53,6 @@ void TX_PropagateLayout(ECS_Handle *self, vec2 pos, vec2 dim) {
     TX_Canvas *canvas = ECS_GetComponent(self, TX_Bitmap.Canvas);
     TX_ShaderCall *composite = ECS_GetComponent(self, TX_Shade.LayoutComposite);
     TX_LayoutComposite *composite_state = composite->state;
-    composite_state->color = canvas->color;
     composite_state->width = canvas->width;
     composite_state->height = canvas->height;
     composite_state->pitch = canvas->pitch;

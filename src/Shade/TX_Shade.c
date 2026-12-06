@@ -59,10 +59,6 @@ void TX_RegisterShadeToECS(ECS *ecs) {
         .free = TX_FreeShaderCall
     });
 
-    TX_Shade.Background = ECS_RegisterComponent(ecs, TX_ShaderCall, {
-        .init = TX_InitBackground
-    });
-
     TX_Shade.Blend = ECS_RegisterComponent(ecs, TX_ShaderCall, {
         .init = TX_InitBlend
     });
