@@ -440,6 +440,24 @@ static void QueueFlagBatchTriangles(ECS_Handle *self, TX_FlagBatch *fb) {
     });
 }
 
+static void QueueRenderBatchTriangles(ECS_Handle *self, TX_RenderBatch rb) {
+    static_assert(TX_RASTERIZER_SORT_TRIANGLES == TX_RASTERIZER_FLAG_COMBINATIONS >> 1, "TX_RASTERIZER_SORT_TRIANGLES must be the last flag");
+    TX_Rasterizer *rasterizer = ECS_GetComponent(self, TX_3D.Rasterizer);
+    size_t sort_start;
+
+    for (int flags = 0; flags < TX_RASTERIZER_FLAG_COMBINATIONS; ++flags) {
+        TX_FlagBatch *fb = rb.flag_batches[flags];
+
+        if (flags == TX_RASTERIZER_SORT_TRIANGLES)
+            sort_start = List_Length(rasterizer->triangles);
+
+        if (fb)
+            QueueFlagBatchTriangles(self, fb);
+    }
+
+    SDL_qsort(List_GetAddress(rasterizer->triangles, sort_start), List_Length(rasterizer->triangles) - sort_start, sizeof(TX_TriangleDraw), CompareTriangles);
+}
+
 int SD_VARIANT(TX_RasterWorker)(void *data) {
     TX_RasterWorkerData *wd = data;
     int tile_index;
@@ -460,7 +478,7 @@ exit:
     return 0;
 }
 
-void SD_VARIANT(TX_RenderWorld)(ECS_Handle *self, ECS_Handle *world_ent, ECS_Handle *canvas_ent) {
+void SD_VARIANT(TX_RenderWorld)(ECS_Handle *self, ECS_Handle *world_ent, ECS_Handle *canvas_ent, size_t *render_batch) {
     TX_Rasterizer *rasterizer = ECS_GetComponent(self, TX_3D.Rasterizer);
     TX_World *world = ECS_GetComponent(world_ent, TX_3D.World);
     TX_Canvas *canvas = ECS_GetComponent(canvas_ent, TX_Bitmap.Canvas);
@@ -519,23 +537,10 @@ void SD_VARIANT(TX_RenderWorld)(ECS_Handle *self, ECS_Handle *world_ent, ECS_Han
     for (int i = 0; i < canvas->ntiles; ++i)
         List_Clear(canvas->tiles[i].triangle_idxs);
 
-    List_ForEach(world->render_batches, rb, {
-        static_assert(TX_RASTERIZER_SORT_TRIANGLES == TX_RASTERIZER_FLAG_COMBINATIONS >> 1, "TX_RASTERIZER_SORT_TRIANGLES must be the last flag");
-        size_t sort_start;
-
-        for (int flags = 0; flags < TX_RASTERIZER_FLAG_COMBINATIONS; ++flags) {
-            TX_FlagBatch *fb = rb.flag_batches[flags];
-
-            if (flags == TX_RASTERIZER_SORT_TRIANGLES)
-                sort_start = List_Length(rasterizer->triangles);
-
-            if (fb)
-                QueueFlagBatchTriangles(self, fb);
-        }
-
-        SDL_qsort(List_GetAddress(rasterizer->triangles, sort_start), List_Length(rasterizer->triangles) - sort_start, sizeof(TX_TriangleDraw), CompareTriangles);
-    });
-
+    if (render_batch)
+        QueueRenderBatchTriangles(self, List_Get(world->render_batches, *render_batch));
+    else
+        List_ForEach(world->render_batches, rb, QueueRenderBatchTriangles(self, rb); );
 
     /* Queue triangle draws to canvas tiles */
     int htiles = (canvas->width + canvas->tile_width - 1) / canvas->tile_width;
@@ -579,7 +584,7 @@ void TX_TickRasterizer(ECS_Handle *self) {
     if (!rasterizer->render_tick)
         return;
 
-    TX_RenderWorld(self, rasterizer->world, rasterizer->canvas);
+    TX_RenderWorld(self, rasterizer->world, rasterizer->canvas, nullptr);
 }
 
 void TX_InitRasterThreadPool(void *component, void *args) {

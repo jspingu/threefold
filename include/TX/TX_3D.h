@@ -166,7 +166,7 @@ SD_DECLARE_VOID_RETURN(TX_ScanPerspective, ECS_Handle *, self, TX_CanvasTile, ti
 
 void TX_SetPerspectiveFOV(ECS_Handle *self, float fov);
 
-SD_DECLARE_VOID_RETURN(TX_RenderWorld, ECS_Handle *, self, ECS_Handle *, world_ent, ECS_Handle *, canvas_ent)
+SD_DECLARE_VOID_RETURN(TX_RenderWorld, ECS_Handle *, self, ECS_Handle *, world_ent, ECS_Handle *, canvas_ent, size_t *, render_batch)
 void TX_TickRasterizer(ECS_Handle *self);
 
 #endif /* TX_3D_H */
