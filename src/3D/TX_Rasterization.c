@@ -324,9 +324,10 @@ static void RenderToCanvasTile(TX_RasterWorkerData *wd, TX_CanvasTile tile) {
     size_t sd_width = sd_bounding_length(wd->canvas->width);
 
     /* Reset depth */
-    for (int i = tile.top; i < tile.bottom; ++i)
-        for (size_t j = sd_qot(tile.left); j < sd_bounding_length(tile.right); ++j)
-            sd_float_store(wd->canvas->depth, i * sd_width + j, sd_float_zero());
+    if (wd->rasterizer->reset_depth)
+        for (int i = tile.top; i < tile.bottom; ++i)
+            for (size_t j = sd_qot(tile.left); j < sd_bounding_length(tile.right); ++j)
+                sd_float_store(wd->canvas->depth, i * sd_width + j, sd_float_zero());
 
     /* Draw queued triangles for this tile */
     List_ForEach(tile.triangle_idxs, i, {

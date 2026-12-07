@@ -56,6 +56,7 @@ typedef struct TX_Rasterizer {
     TX_VertexProjector project;
     TX_RasterScanner scan;
     float near;
+    bool reset_depth;
     bool render_tick;
 } TX_Rasterizer;
 
