@@ -480,7 +480,7 @@ void SD_VARIANT(TX_RenderWorld)(ECS_Handle *self, ECS_Handle *world_ent, ECS_Han
     TX_Canvas *canvas = ECS_GetComponent(canvas_ent, TX_Bitmap.Canvas);
     TX_RasterThreadPool *pool = ECS_GetComponent(rasterizer->thread_pool, TX_3D.RasterThreadPool);
 
-    /* Transform registered world geometry */
+    /* Propagate world to view space transform */
     List(TX_WorldGeometry *) *geometry = world->geometry;
     xform3 cam_xform = TX_GetTransform(self);
 
@@ -491,7 +491,31 @@ void SD_VARIANT(TX_RenderWorld)(ECS_Handle *self, ECS_Handle *world_ent, ECS_Han
 
     TX_PropagateTransform(world_ent, ws2vs_xform);
 
-    List_ForEach(geometry, wg, {
+    for (size_t i = 0; i < List_Length(geometry); ++i) {
+        /* Skip geometry with no instances, or geometry that is not instanced in the specified render batch */
+        TX_WorldGeometry *wg = List_Get(geometry, i);
+        size_t ninstances = List_Length(wg->instances);
+
+        if (!ninstances)
+            continue;
+
+        if (render_batch) {
+            bool in_batch = false;
+
+            for (size_t j = 0; j < List_Length(wg->instances); ++j) {
+                TX_RenderInstance *instance = List_Get(wg->instances, j);
+
+                if (instance->render_batch == *render_batch) {
+                    in_batch = true;
+                    break;
+                }
+            }
+
+            if (!in_batch)
+                continue;
+        }
+
+        /* Transform geometry to view space */
         size_t sd_count = sd_bounding_length(wg->mesh->nverts);
 
         sd_vec3 translation = sd_vec3_set(
@@ -504,28 +528,28 @@ void SD_VARIANT(TX_RenderWorld)(ECS_Handle *self, ECS_Handle *world_ent, ECS_Han
         sd_vec3 sd_xform_j = sd_vec3_set(wg->xform.basis.y.x, wg->xform.basis.y.y, wg->xform.basis.y.z);
         sd_vec3 sd_xform_k = sd_vec3_set(wg->xform.basis.z.x, wg->xform.basis.z.y, wg->xform.basis.z.z);
 
-        for (size_t i = 0; i < sd_count; ++i) {
-            sd_vec3 ws_vert = sd_vec3_load(wg->mesh->ws_verts, i);
+        for (size_t j = 0; j < sd_count; ++j) {
+            sd_vec3 ws_vert = sd_vec3_load(wg->mesh->ws_verts, j);
 
             sd_vec3 vs_vert = sd_vec3_mlsa(translation, sd_xform_i, sd_vx(ws_vert));
                     vs_vert = sd_vec3_mlsa(vs_vert, sd_xform_j, sd_vy(ws_vert));
                     vs_vert = sd_vec3_mlsa(vs_vert, sd_xform_k, sd_vz(ws_vert));
 
-            sd_vec3_store(wg->vs_verts, i, vs_vert);
+            sd_vec3_store(wg->vs_verts, j, vs_vert);
 
             if (wg->vs_nrmls) {
-                sd_vec3 ws_nrml = sd_vec3_load(wg->mesh->ws_nrmls, i);
+                sd_vec3 ws_nrml = sd_vec3_load(wg->mesh->ws_nrmls, j);
 
                 sd_vec3 vs_nrml = sd_vec3_muls(sd_xform_i, sd_vx(ws_nrml));
                         vs_nrml = sd_vec3_mlsa(vs_nrml, sd_xform_j, sd_vy(ws_nrml));
                         vs_nrml = sd_vec3_mlsa(vs_nrml, sd_xform_k, sd_vz(ws_nrml));
 
-                sd_vec3_store(wg->vs_nrmls, i, sd_vec3_normalize(vs_nrml));
+                sd_vec3_store(wg->vs_nrmls, j, sd_vec3_normalize(vs_nrml));
             }
 
-            sd_vec2_store(wg->ss_verts, i, rasterizer->project(self, vs_vert, sd_vec2_set(canvas->width * 0.5, canvas->height * 0.5)));
+            sd_vec2_store(wg->ss_verts, j, rasterizer->project(self, vs_vert, sd_vec2_set(canvas->width * 0.5, canvas->height * 0.5)));
         }
-    });
+    }
 
     /* Rebuild the triangle queue */
     List_Clear(rasterizer->triangles);
@@ -533,7 +557,7 @@ void SD_VARIANT(TX_RenderWorld)(ECS_Handle *self, ECS_Handle *world_ent, ECS_Han
     for (int i = 0; i < canvas->ntiles; ++i)
         List_Clear(canvas->tiles[i].triangle_idxs);
 
-    if (render_batch)
+    if (render_batch && *render_batch < List_Length(world->render_batches))
         QueueRenderBatchTriangles(self, canvas, List_Get(world->render_batches, *render_batch));
     else
         List_ForEach(world->render_batches, rb, QueueRenderBatchTriangles(self, canvas, rb); );

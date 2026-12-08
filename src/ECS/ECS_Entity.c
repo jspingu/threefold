@@ -102,10 +102,9 @@ size_t ECS_GetChildCount(ECS_Handle *e) {
 
 ECS_Handle *ECS_GetAncestorWithComponents(ECS_Handle *e, void **components, bool inclusive) {
     for (ECS_Handle *ancestor = inclusive ? e : ECS_GetParent(e); ancestor; ancestor = ECS_GetParent(ancestor)) {
-        for (void **component = components; *component; ++component) {
+        for (void **component = components; *component; ++component)
             if (!ECS_GetComponentActual(ancestor, *component))
                 goto next_ancestor;
-        }
 
         return ancestor;
 next_ancestor:
@@ -122,10 +121,9 @@ ECS_Handle *ECS_GetDescendantWithComponents(ECS_Handle *e, void **components, bo
     for (size_t index = e->index + !inclusive, count = inclusive ? 1 : ECS_GetChildCount(e); count; ++index) {
         ECS_Handle *descendant = e->ecs->headers[index].self;
 
-        for (void **component = components; *component; ++component) {
+        for (void **component = components; *component; ++component)
             if (!ECS_GetComponentActual(descendant, *component))
                 goto next_descendant;
-        }
 
         return descendant;
 next_descendant:
