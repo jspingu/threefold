@@ -62,9 +62,7 @@ static int CompareTriangles(const void *a, const void *b) {
     return z_a < z_b ? 1 : z_a > z_b ? -1 : 0;
 }
 
-void SD_VARIANT(TX_ScanLinear)(ECS_Handle *self, TX_CanvasTile tile, TX_TriangleDraw *triangle, int triangle_bounds[2]) {
-    TX_Rasterizer *rasterizer = ECS_GetComponent(self, TX_3D.Rasterizer);
-    TX_Canvas *canvas = ECS_GetComponent(rasterizer->canvas, TX_Bitmap.Canvas);
+void SD_VARIANT(TX_ScanLinear)(ECS_Handle *self, TX_Canvas *canvas, TX_CanvasTile tile, TX_TriangleDraw *triangle, int triangle_bounds[2]) {
     xform3 scalar_vs2ws_xform = TX_GetTransform(self);
 
     sd_vec3 vs2ws_xform_i = sd_vec3_set(scalar_vs2ws_xform.basis.x.x, scalar_vs2ws_xform.basis.x.y, scalar_vs2ws_xform.basis.x.z);
@@ -166,9 +164,7 @@ void SD_VARIANT(TX_ScanLinear)(ECS_Handle *self, TX_CanvasTile tile, TX_Triangle
     }
 }
 
-void SD_VARIANT(TX_ScanPerspective)(ECS_Handle *self, TX_CanvasTile tile, TX_TriangleDraw *triangle, int triangle_bounds[2]) {
-    TX_Rasterizer *rasterizer = ECS_GetComponent(self, TX_3D.Rasterizer);
-    TX_Canvas *canvas = ECS_GetComponent(rasterizer->canvas, TX_Bitmap.Canvas);
+void SD_VARIANT(TX_ScanPerspective)(ECS_Handle *self, TX_Canvas *canvas, TX_CanvasTile tile, TX_TriangleDraw *triangle, int triangle_bounds[2]) {
     TX_PerspectiveFOV *perspective_fov = ECS_GetComponent(self, TX_3D.PerspectiveFOV);
     xform3 scalar_vs2ws_xform = TX_GetTransform(self);
 
@@ -339,13 +335,12 @@ static void RenderToCanvasTile(TX_RasterWorkerData *wd, TX_CanvasTile tile) {
         };
 
         Span(tile, triangle, triangle_bounds);
-        wd->rasterizer->scan(wd->entity, tile, triangle, triangle_bounds);
+        wd->rasterizer->scan(wd->entity, wd->canvas, tile, triangle, triangle_bounds);
     });
 }
 
-static void QueueFlagBatchTriangles(ECS_Handle *self, TX_FlagBatch *fb) {
+static void QueueFlagBatchTriangles(ECS_Handle *self, TX_Canvas *canvas, TX_FlagBatch *fb) {
     TX_Rasterizer *rasterizer = ECS_GetComponent(self, TX_3D.Rasterizer);
-    TX_Canvas *canvas = ECS_GetComponent(rasterizer->canvas, TX_Bitmap.Canvas);
 
     List_ForEach(fb->instances, instance, {
         TX_MeshFace *faces = instance->geometry->mesh->faces;
@@ -441,7 +436,7 @@ static void QueueFlagBatchTriangles(ECS_Handle *self, TX_FlagBatch *fb) {
     });
 }
 
-static void QueueRenderBatchTriangles(ECS_Handle *self, TX_RenderBatch rb) {
+static void QueueRenderBatchTriangles(ECS_Handle *self, TX_Canvas *canvas, TX_RenderBatch rb) {
     static_assert(TX_RASTERIZER_SORT_TRIANGLES == TX_RASTERIZER_FLAG_COMBINATIONS >> 1, "TX_RASTERIZER_SORT_TRIANGLES must be the last flag");
     TX_Rasterizer *rasterizer = ECS_GetComponent(self, TX_3D.Rasterizer);
     size_t sort_start;
@@ -453,7 +448,7 @@ static void QueueRenderBatchTriangles(ECS_Handle *self, TX_RenderBatch rb) {
             sort_start = List_Length(rasterizer->triangles);
 
         if (fb)
-            QueueFlagBatchTriangles(self, fb);
+            QueueFlagBatchTriangles(self, canvas, fb);
     }
 
     SDL_qsort(List_GetAddress(rasterizer->triangles, sort_start), List_Length(rasterizer->triangles) - sort_start, sizeof(TX_TriangleDraw), CompareTriangles);
@@ -494,7 +489,7 @@ void SD_VARIANT(TX_RenderWorld)(ECS_Handle *self, ECS_Handle *world_ent, ECS_Han
         vec3_mul(mat3x3_mul(mat3x3_transpose(cam_xform.basis), cam_xform.translation), -1)
     };
 
-    TX_PropagateTransform(rasterizer->world, ws2vs_xform);
+    TX_PropagateTransform(world_ent, ws2vs_xform);
 
     List_ForEach(geometry, wg, {
         size_t sd_count = sd_bounding_length(wg->mesh->nverts);
@@ -539,9 +534,9 @@ void SD_VARIANT(TX_RenderWorld)(ECS_Handle *self, ECS_Handle *world_ent, ECS_Han
         List_Clear(canvas->tiles[i].triangle_idxs);
 
     if (render_batch)
-        QueueRenderBatchTriangles(self, List_Get(world->render_batches, *render_batch));
+        QueueRenderBatchTriangles(self, canvas, List_Get(world->render_batches, *render_batch));
     else
-        List_ForEach(world->render_batches, rb, QueueRenderBatchTriangles(self, rb); );
+        List_ForEach(world->render_batches, rb, QueueRenderBatchTriangles(self, canvas, rb); );
 
     /* Queue triangle draws to canvas tiles */
     int htiles = (canvas->width + canvas->tile_width - 1) / canvas->tile_width;
