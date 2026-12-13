@@ -136,11 +136,12 @@ void SD_VARIANT(TX_ScanLinear)(ECS_Handle *self, TX_Canvas *canvas, TX_CanvasTil
 
             sd_vec4 col;
             sd_vec3 bg = sd_vec3_load(canvas->color, base + j);
+            sd_vec3 fragment_bg = bg;
             sd_float bg_z = sd_float_load(canvas->depth, base + j);
             sd_mask mask = sd_float_between(sd_vx(ss), sd_float_set(left), sd_float_set(right));
 
             TX_ShaderParams fragment = {
-                .bg = &bg,
+                .bg = &fragment_bg,
                 .vs = &fragment_vs,
                 .nrml = &fragment_nrml,
                 .ts = &fragment_ts,
@@ -245,11 +246,12 @@ void SD_VARIANT(TX_ScanPerspective)(ECS_Handle *self, TX_Canvas *canvas, TX_Canv
 
             sd_vec4 col;
             sd_vec3 bg = sd_vec3_load(canvas->color, base + j);
+            sd_vec3 fragment_bg = bg;
             sd_float bg_z = sd_float_load(canvas->depth, base + j);
             sd_mask mask = sd_float_between(fragment_x, sd_float_set(left), sd_float_set(right));
 
             TX_ShaderParams fragment = {
-                .bg = &bg,
+                .bg = &fragment_bg,
                 .vs = &fragment_vs,
                 .nrml = &fragment_nrml,
                 .ts = &fragment_ts,
