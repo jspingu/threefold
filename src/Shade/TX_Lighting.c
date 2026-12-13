@@ -66,13 +66,13 @@ SD_CALL sd_vec4 SD_VARIANT(TX_ShadeLighting)(void *state, sd_vec4 col, TX_Shader
 
 SD_CALL sd_vec4 SD_VARIANT(TX_ShadeSky)(void *state, sd_vec4 col, TX_ShaderParams *fragment) {
     (void)col;
-    TX_LightEnvironment **env = state;
+    TX_LightEnvironment *env = state;
 
     sd_vec3 dir = sd_vec3_muls(*fragment->vs2ws_xform[0], sd_vx(*fragment->vs));
             dir = sd_vec3_mlsa(dir, *fragment->vs2ws_xform[1], sd_vy(*fragment->vs));
             dir = sd_vec3_mlsa(dir, *fragment->vs2ws_xform[2], sd_vz(*fragment->vs));
 
-    return TX_SampleCubemap((*env)->sky, dir);
+    return TX_SampleCubemap(env->sky, dir);
 }
 
 #ifndef SD_SRC_VARIANT
@@ -148,14 +148,13 @@ void TX_InitLighting(void *component, void *args) {
 void TX_AttachSky(ECS_Handle *self, ECS_Component(void) *component) {
     TX_ShaderCall *shader_component = ECS_GetComponent(self, component);
     ECS_Handle *env = ECS_GetAncestorWithComponent(self, TX_Shade.LightEnvironment, false);
-    *(TX_LightEnvironment **)(shader_component->state) = *ECS_GetComponent(env, TX_Shade.LightEnvironment);
+    shader_component->state = *ECS_GetComponent(env, TX_Shade.LightEnvironment);
 }
 
 void TX_InitSky(void *component, void *args) {
     (void)args;
     TX_ShaderCall *shader_component = component;
     shader_component->callback = SD_SELECT(TX_ShadeSky);
-    shader_component->state = SDL_malloc(sizeof(TX_LightEnvironment **));
 }
 
 #endif

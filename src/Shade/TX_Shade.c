@@ -55,8 +55,7 @@ void TX_RegisterShadeToECS(ECS *ecs) {
 
     TX_Shade.Sky = ECS_RegisterComponent(ecs, TX_ShaderCall, {
         .attach = TX_AttachSky,
-        .init = TX_InitSky,
-        .free = TX_FreeShaderCall
+        .init = TX_InitSky
     });
 
     TX_Shade.Blend = ECS_RegisterComponent(ecs, TX_ShaderCall, {
