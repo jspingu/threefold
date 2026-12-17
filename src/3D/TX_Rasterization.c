@@ -26,10 +26,6 @@ static inline sd_int vectorized_roundtl(sd_float f) {
     return sd_float_toi(sd_float_add(f, disp));
 }
 
-static inline int roundtl(float f) {
-    return SDL_ceilf(f - 0.5);
-}
-
 static int PlanarDisplacementSign(const vec3 to[3], const vec3 from[3]) {
     vec3 nrml = vec3_cross(vec3_sub(from[1], from[0]), vec3_sub(from[2], from[0]));
     float dp_point = vec3_dot(nrml, from[0]);
@@ -105,8 +101,8 @@ void SD_VARIANT(TX_ScanLinear)(ECS_Handle *self, TX_Canvas *canvas, TX_CanvasTil
     for (int i = triangle_bounds[0]; i < triangle_bounds[1]; ++i) {
         int base = i * sd_bounding_length(canvas->width);
 
-        int left = sd_int_loads(tile.scanlines[0], i - tile.top);
-        int right = sd_int_loads(tile.scanlines[1], i - tile.top);
+        int left = sd_int_loads(tile.scanlines[0], i - tile.bbox.top);
+        int right = sd_int_loads(tile.scanlines[1], i - tile.bbox.top);
         int sd_left = sd_qot(left);
         int sd_right = sd_bounding_length(right);
 
@@ -211,8 +207,8 @@ void SD_VARIANT(TX_ScanPerspective)(ECS_Handle *self, TX_Canvas *canvas, TX_Canv
     for (int i = triangle_bounds[0]; i < triangle_bounds[1]; ++i) {
         int base = i * sd_bounding_length(canvas->width);
         
-        int left = sd_int_loads(tile.scanlines[0], i - tile.top);
-        int right = sd_int_loads(tile.scanlines[1], i - tile.top);
+        int left = sd_int_loads(tile.scanlines[0], i - tile.bbox.top);
+        int right = sd_int_loads(tile.scanlines[1], i - tile.bbox.top);
         int sd_left = sd_qot(left);
         int sd_right = sd_bounding_length(right);
 
@@ -294,7 +290,7 @@ static void Span(TX_CanvasTile tile, TX_TriangleDraw *triangle, int triangle_bou
     sd_float grad02 = sd_float_set((ss[idxs[2]].x - ss[idxs[0]].x) / (ss[idxs[2]].y - ss[idxs[0]].y));
     sd_float x0 = sd_float_set(ss[idxs[0]].x), y0 = sd_float_set(ss[idxs[0]].y);
     sd_float x1 = sd_float_set(ss[idxs[1]].x), y1 = sd_float_set(ss[idxs[1]].y);
-    sd_float tl = sd_float_set(tile.left), tr = sd_float_set(tile.right);
+    sd_float tl = sd_float_set(tile.bbox.left), tr = sd_float_set(tile.bbox.right);
 
     for (size_t i = sd_top; i < sd_bottom; ++i) {
         sd_float y = sd_float_add(sd_float_range(), sd_float_set(i * sd_length() + 0.5));
@@ -313,8 +309,8 @@ static void Span(TX_CanvasTile tile, TX_TriangleDraw *triangle, int triangle_bou
         sd_int left = vectorized_roundtl(sd_float_clamp(le_left ? x02 : srt, tl, tr));
         sd_int right = vectorized_roundtl(sd_float_clamp(le_left ? srt : x02, tl, tr));
 
-        sd_int_store(tile.scanlines[0], i - sd_qot(tile.top), left);
-        sd_int_store(tile.scanlines[1], i - sd_qot(tile.top), right);
+        sd_int_store(tile.scanlines[0], i - sd_qot(tile.bbox.top), left);
+        sd_int_store(tile.scanlines[1], i - sd_qot(tile.bbox.top), right);
     }
 }
 
@@ -323,8 +319,8 @@ static void RenderToCanvasTile(TX_RasterWorkerData *wd, TX_CanvasTile tile) {
 
     /* Reset depth */
     if (wd->rasterizer->reset_depth)
-        for (int i = tile.top; i < tile.bottom; ++i)
-            for (size_t j = sd_qot(tile.left); j < sd_bounding_length(tile.right); ++j)
+        for (int i = tile.bbox.top; i < tile.bbox.bottom; ++i)
+            for (size_t j = sd_qot(tile.bbox.left); j < sd_bounding_length(tile.bbox.right); ++j)
                 sd_float_store(wd->canvas->depth, i * sd_width + j, sd_float_zero());
 
     /* Draw queued triangles for this tile */
@@ -332,8 +328,8 @@ static void RenderToCanvasTile(TX_RasterWorkerData *wd, TX_CanvasTile tile) {
         TX_TriangleDraw *triangle = List_GetAddress(wd->rasterizer->triangles, i);
 
         int triangle_bounds[2] = {
-            SDL_max(triangle->top, tile.top),
-            SDL_min(triangle->bottom, tile.bottom)
+            SDL_max(triangle->bbox.top, tile.bbox.top),
+            SDL_min(triangle->bbox.bottom, tile.bbox.bottom)
         };
 
         Span(tile, triangle, triangle_bounds);
@@ -400,18 +396,15 @@ static void QueueFlagBatchTriangles(ECS_Handle *self, TX_Canvas *canvas, TX_Flag
                 if (fb->flags & TX_RASTERIZER_CULL_BACKFACE && !verts_cw)
                     continue;
 
-                int bbox_left   = roundtl(SDL_min(clipped[0].x, SDL_min(clipped[j].x, clipped[j + 1].x)));
-                int bbox_right  = roundtl(SDL_max(clipped[0].x, SDL_max(clipped[j].x, clipped[j + 1].x)));
-                int bbox_top    = roundtl(SDL_min(clipped[0].y, SDL_min(clipped[j].y, clipped[j + 1].y)));
-                int bbox_bottom = roundtl(SDL_max(clipped[0].y, SDL_max(clipped[j].y, clipped[j + 1].y)));
-
                 TX_TriangleDraw triangle = {
                     .shader_pipeline = instance->shader_pipeline,
-                    .left = bbox_left,
-                    .right = bbox_right,
-                    .top = bbox_top,
-                    .bottom = bbox_bottom,
-                    .flags = fb->flags
+                    .flags = fb->flags,
+                    .bbox = TX_ComputeRasterBounds(
+                        SDL_min(clipped[0].x, SDL_min(clipped[j].x, clipped[j + 1].x)),
+                        SDL_max(clipped[0].x, SDL_max(clipped[j].x, clipped[j + 1].x)),
+                        SDL_min(clipped[0].y, SDL_min(clipped[j].y, clipped[j + 1].y)),
+                        SDL_max(clipped[0].y, SDL_max(clipped[j].y, clipped[j + 1].y))
+                    )
                 };
 
                 SDL_memcpy(triangle.vs_verts, (vec3 [3]) { vs_verts[0], vs_verts[1 + !verts_cw], vs_verts[1 + verts_cw] }, sizeof(vec3 [3]));
@@ -569,10 +562,10 @@ void SD_VARIANT(TX_RenderWorld)(ECS_Handle *self, ECS_Handle *world_ent, ECS_Han
 
     for (size_t triangle_idx = 0; triangle_idx < List_Length(rasterizer->triangles); ++triangle_idx) {
         TX_TriangleDraw triangle = List_Get(rasterizer->triangles, triangle_idx);
-        int tile_left = SDL_max(triangle.left, 0) / canvas->tile_width;
-        int tile_top = SDL_max(triangle.top, 0) / canvas->tile_width;
-        int tile_right = (SDL_min(triangle.right, canvas->width) + canvas->tile_width - 1) / canvas->tile_width;
-        int tile_bottom = (SDL_min(triangle.bottom, canvas->height) + canvas->tile_width - 1) / canvas->tile_width;
+        int tile_left = SDL_max(triangle.bbox.left, 0) / canvas->tile_width;
+        int tile_top = SDL_max(triangle.bbox.top, 0) / canvas->tile_width;
+        int tile_right = (SDL_min(triangle.bbox.right, canvas->width) + canvas->tile_width - 1) / canvas->tile_width;
+        int tile_bottom = (SDL_min(triangle.bbox.bottom, canvas->height) + canvas->tile_width - 1) / canvas->tile_width;
 
         for (int i = tile_top; i < tile_bottom; ++i)
             for (int j = tile_left; j < tile_right; ++j)

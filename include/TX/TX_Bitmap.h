@@ -35,11 +35,15 @@ typedef struct TX_WindowResize {
     int base_width, base_height;
 } TX_WindowResize;
 
+typedef struct TX_CanvasBBox {
+    int left, right;
+    int top, bottom;
+} TX_CanvasBBox;
+
 typedef struct TX_CanvasTile {
     List(size_t) *triangle_idxs;
     sd_int *scanlines[2];
-    int left, right;
-    int top, bottom;
+    TX_CanvasBBox bbox;
 } TX_CanvasTile;
 
 typedef struct TX_Canvas {
@@ -138,6 +142,8 @@ static inline sd_vec4 TX_SampleCubemap(TX_Texture *texture, sd_vec3 dir) {
 
     return TX_SampleNearest(texture, uts);
 }
+
+TX_CanvasBBox TX_ComputeRasterBounds(float left, float right, float top, float bottom);
 
 SD_DECLARE_VOID_RETURN(TX_ResizeCanvas, ECS_Handle *, self, vec2, dim)
 

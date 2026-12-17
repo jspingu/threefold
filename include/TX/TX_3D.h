@@ -43,8 +43,7 @@ typedef struct TX_TriangleDraw {
     vec3 vs_nrmls[3];
     vec2 ts_verts[3];
     vec2 ss_verts[3];
-    int left, right;
-    int top, bottom;
+    TX_CanvasBBox bbox;
     TX_RasterizerFlags flags;
 } TX_TriangleDraw;
 

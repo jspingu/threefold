@@ -33,10 +33,12 @@ static void TX_ResizeCanvasInternal(TX_Canvas *canvas, int width, int height) {
                 .triangle_idxs = List_Create(size_t),
                 .scanlines[0] = SDL_aligned_alloc(SD_ALIGN, sizeof(int32_t) * canvas->tile_width),
                 .scanlines[1] = SDL_aligned_alloc(SD_ALIGN, sizeof(int32_t) * canvas->tile_width),
-                .left = j * canvas->tile_width,
-                .right = SDL_min((j + 1) * canvas->tile_width, width),
-                .top = i * canvas->tile_width,
-                .bottom = SDL_min((i + 1) * canvas->tile_width, height)
+                .bbox = {
+                    .left = j * canvas->tile_width,
+                    .right = SDL_min((j + 1) * canvas->tile_width, width),
+                    .top = i * canvas->tile_width,
+                    .bottom = SDL_min((i + 1) * canvas->tile_width, height)
+                }
             };
 }
 
@@ -58,6 +60,19 @@ void SD_VARIANT(TX_InitCanvas)(void *component, void *args) {
 }
 
 #ifndef SD_SRC_VARIANT
+
+static int roundtl(float f) {
+    return SDL_ceilf(f - 0.5);
+}
+
+TX_CanvasBBox TX_ComputeRasterBounds(float left, float right, float top, float bottom) {
+    return (TX_CanvasBBox) {
+        .left = roundtl(left),
+        .right = roundtl(right),
+        .top = roundtl(top),
+        .bottom = roundtl(bottom)
+    };
+}
 
 void TX_FreeCanvas(void *component) {
     TX_Canvas *canvas = component;
