@@ -10,13 +10,12 @@
 static constexpr char PRINTABLE_START = 32;
 static constexpr char PRINTABLE_COUNT = 95;
 
-void TX_ArrangeText(ECS_Handle *self, vec2 pos, vec2 dim) {
+void TX_ArrangeText(ECS_Handle *self, ECS_Handle *world, vec2 pos, vec2 dim) {
     TX_Text *text = ECS_GetComponent(self, TX_UI.Text);
 
     if (!text->str)
         return;
 
-    ECS_Handle *world = ECS_GetAncestorWithComponent(self, TX_3D.World, false);
     size_t len = SDL_strlen(text->str);
 
     if (len > List_Length(text->chars)) {
@@ -32,8 +31,12 @@ void TX_ArrangeText(ECS_Handle *self, vec2 pos, vec2 dim) {
             new_chars[i].tile_map->tile_unit = SDL_max(new_chars[i].tile_map->tile_width, new_chars[i].tile_map->tile_height);
 
             TX_InstanceWorldGeometry(new_chars[i].geometry,
-                (TX_ShaderCall []) { { SD_SELECT(TX_ShadeTileMap), new_chars[i].tile_map }, {}},
-                1, // temp, make LAYOUT_FILL public
+                (TX_ShaderCall []) {
+                    { SD_SELECT(TX_ShadeTileMap), new_chars[i].tile_map },
+                    { SD_SELECT(TX_ShadeBlend), nullptr },
+                    {}
+                },
+                TX_LAYOUT_COMPOSITE_BACKWARD,
                 TX_RASTERIZER_ALPHA_SCISSOR
             );
         }
@@ -69,11 +72,10 @@ void TX_ArrangeText(ECS_Handle *self, vec2 pos, vec2 dim) {
 
 void TX_SetText(ECS_Handle *self, char *str) {
     TX_Text *text = ECS_GetComponent(self, TX_UI.Text);
-    TX_Layout *layout = ECS_GetComponent(self, TX_UI.Layout);
     size_t len = SDL_strlen(str);
     text->str = SDL_realloc(text->str, SDL_max(len + 1, List_Length(text->chars) + 1));
     SDL_strlcpy(text->str, str, len + 1);
-    TX_PropagateLayout(self, layout->pos, layout->dim);
+    TX_ComputeLayout(self);
 }
 
 void TX_AttachText(ECS_Handle *self, ECS_Component(void) *component) {

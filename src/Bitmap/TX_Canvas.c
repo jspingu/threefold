@@ -7,6 +7,28 @@
 
 static constexpr int MIN_TILE_WIDTH = 64;
 
+/* For debugging purposes. No gamma correction is applied. */
+SDL_Surface *SD_VARIANT(TX_CanvasToSurface)(TX_Canvas *canvas) {
+    SDL_Surface *s = SDL_CreateSurface(canvas->width, canvas->height, SDL_PIXELFORMAT_BGRX32);
+    SDL_UnlockSurface(s);
+    uint32_t *pixels = s->pixels;
+
+    for (int y = 0; y < canvas->height; ++y) {
+        int base = y * canvas->pitch;
+
+        for (int x = 0; x < canvas->width; ++x) {
+            sd_vec3_scalar col = sd_vec3_loads(canvas->color, base + x);
+            int r = col.x * 255;
+            int g = col.y * 255;
+            int b = col.z * 255;
+            pixels[y * canvas->width + x] = (r << 16) | (g << 8) | b;
+        }
+    }
+
+    SDL_LockSurface(s);
+    return s;
+}
+
 static void TX_ResizeCanvasInternal(TX_Canvas *canvas, int width, int height) {
     /* Ensure idempotence */
     if (canvas->width == width && canvas->height == height)

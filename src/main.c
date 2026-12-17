@@ -34,20 +34,60 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
 
     ECS_AttachComponents(root,
         { TX_3D.RasterThreadPool, nullptr },
+        { TX_3D.World, nullptr },
         { TX_Bitmap.Window, &(TX_WindowArgs) {
             .title = "threefold",
             .width = WIDTH,
             .height = HEIGHT
         }},
-        { TX_Bitmap.WindowResize, &(TX_WindowResize) { .strategy = TX_WINDOW_RESIZE_EXPAND }},
-        { TX_UI.InputState, nullptr },
         { TX_Bitmap.TextureBank, nullptr },
         { TX_Bitmap.CubemapBank, nullptr },
         { TX_Bitmap.Canvas, &(TX_Canvas) {}},
+        { TX_Bitmap.WindowResize, &(TX_WindowResize) { .strategy = TX_WINDOW_RESIZE_EXPAND }},
+        { TX_UI.InputState, nullptr },
         { Components.GrabMouse, &(bool) {}}
     );
 
     ECS_AddChildren(root, 
+        { /* Root Layout */
+            ECS_Components(
+                { TX_3D.ParallelProjector, &(TX_ParallelProjector) {
+                    .scale = { .x = 1, .y = 1 }
+                }},
+                { TX_3D.Rasterizer, &(TX_Rasterizer) {
+                    .project = SD_SELECT(TX_ProjectParallel),
+                    .scan = SD_SELECT(TX_ScanLinear)
+                }},
+                { TX_3D.World, nullptr },
+                { TX_Bitmap.Canvas, &(TX_Canvas) {}},
+                { TX_Bitmap.WindowResize, &(TX_WindowResize) { .strategy = TX_WINDOW_RESIZE_EXPAND }},
+                { TX_UI.Layout, &(TX_LayoutArgs) {
+                    .flow = TX_LAYOUT_FLOW_HORIZONTAL,
+                    .align = { TX_LAYOUT_ALIGN_START, TX_LAYOUT_ALIGN_END },
+                    .pad = { .x = 16, .y = 16 },
+                    .shader_pipeline = (ECS_Component(TX_ShaderCall) *[]) { nullptr },
+                    .opacity = 1,
+                }}
+            ),
+            ECS_Children({ECS_Components(
+                { TX_3D.World, nullptr },
+                { TX_Bitmap.Canvas, &(TX_Canvas) {}},
+                { TX_Shade.Blend, nullptr },
+                { TX_Shade.Color, &(TX_Color) { .r = 1, .g = 1, .b = 1, .a = 0.5 }},
+                { TX_UI.Layout, &(TX_LayoutArgs) {
+                    .dim = { .x = 512, .y = 32 },
+                    .shader_pipeline = (ECS_Component(TX_ShaderCall) *[]) { TX_Shade.Color, TX_Shade.Blend, nullptr },
+                    .opacity = 0.75,
+                }},
+                { TX_UI.Text, &(TX_TextArgs) {
+                    .spritefont_path = "assets/txmono-9x16.png",
+                    .hchars = 19,
+                    .vchars = 5,
+                    .align = { TX_LAYOUT_ALIGN_CENTER, TX_LAYOUT_ALIGN_CENTER }
+                }},
+                { Components.Stats, nullptr }
+            )})
+        },
         { /* Main world */
             ECS_Components(
                 { TX_3D.World, nullptr },

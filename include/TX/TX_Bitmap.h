@@ -145,6 +145,8 @@ static inline sd_vec4 TX_SampleCubemap(TX_Texture *texture, sd_vec3 dir) {
 
 TX_CanvasBBox TX_ComputeRasterBounds(float left, float right, float top, float bottom);
 
+SD_DECLARE(SDL_Surface *, TX_CanvasToSurface, TX_Canvas *, canvas)
+
 SD_DECLARE_VOID_RETURN(TX_ResizeCanvas, ECS_Handle *, self, vec2, dim)
 
 #endif /* TX_BITMAP_H */

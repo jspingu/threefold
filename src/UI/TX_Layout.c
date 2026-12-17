@@ -9,90 +9,165 @@
 
 #include "TX_UI_c.h"
 
-enum LayoutRenderBatch {
-    LAYOUT_CLEAR,
-    LAYOUT_FILL
-};
+static bool LayoutRequiresIsolation(TX_Layout *layout) {
+    /* More features added in the future will require isolation, such as overflow scrolling and rounded corners */
+    return layout->opacity < 1;
+}
 
-static TX_Color transparent_color = {};
+static void TX_RenderLayout(ECS_Handle *self, ECS_Handle *root_layout, ECS_Handle *backdrop) {
+    TX_Layout *layout = ECS_GetComponent(self, TX_UI.Layout);
+    bool isolated = LayoutRequiresIsolation(layout);
+
+    if (isolated) {
+        TX_Canvas *backdrop_canvas = ECS_GetComponent(backdrop, TX_Bitmap.Canvas);
+        TX_Canvas *self_canvas = ECS_GetComponent(self, TX_Bitmap.Canvas);
+
+        layout->backward_state->color = backdrop_canvas->color;
+        layout->backward_state->width = backdrop_canvas->width;
+        layout->backward_state->height = backdrop_canvas->height;
+        layout->backward_state->pitch = backdrop_canvas->pitch;
+
+        layout->forward_state->color = self_canvas->color,
+        layout->forward_state->width = self_canvas->width,
+        layout->forward_state->height = self_canvas->height,
+        layout->forward_state->pitch = self_canvas->pitch,
+
+        TX_RenderWorld(root_layout, self, self, &(size_t) { TX_LAYOUT_COMPOSITE_BACKWARD });
+        List_ForEach(layout->children, child, TX_RenderLayout(child, root_layout, self); );
+        TX_RenderWorld(root_layout, self, backdrop, &(size_t) { TX_LAYOUT_COMPOSITE_FORWARD });
+    }
+    else {
+        if (self == root_layout)
+            TX_RenderWorld(root_layout, self, backdrop, &(size_t) { TX_LAYOUT_COMPOSITE_BACKWARD });
+
+        List_ForEach(layout->children, child, TX_RenderLayout(child, root_layout, backdrop); );
+    }
+}
+
+void TX_RenderRootLayout(ECS_Handle *self) {
+    ECS_Handle *backdrop = ECS_GetAncestorWithComponent(self, TX_Bitmap.Canvas, false);
+    TX_RenderLayout(self, self, backdrop);
+}
+
+void TX_ComputeLayout(ECS_Handle *self) {
+    TX_Layout *layout = ECS_GetComponent(self, TX_UI.Layout);
+
+    if (layout->parent) {
+        TX_Layout *parent_layout = ECS_GetComponent(layout->parent, TX_UI.Layout);
+        TX_PropagateLayout(layout->parent, parent_layout->world, parent_layout->pos, parent_layout->dim, parent_layout->bbox);
+    }
+    else {
+        ECS_Handle *backdrop = ECS_GetAncestorWithComponent(self, TX_Bitmap.Canvas, false);
+        TX_Canvas *backdrop_canvas = ECS_GetComponent(backdrop, TX_Bitmap.Canvas);
+
+        TX_PropagateLayout(self, layout->world, layout->pos, layout->dim, (TX_CanvasBBox) {
+            .left = 0,
+            .right = backdrop_canvas->width,
+            .top = 0,
+            .bottom = backdrop_canvas->height
+        });
+    }
+}
 
 void TX_ResizeLayout(ECS_Handle *self, vec2 dim) {
     TX_Layout *layout = ECS_GetComponent(self, TX_UI.Layout);
     layout->dim = dim;
-
-    if (layout->parent_layout) {
-        TX_Layout *parent_layout = ECS_GetComponent(layout->parent_layout, TX_UI.Layout);
-        TX_PropagateLayout(layout->parent_layout, parent_layout->pos, parent_layout->dim);
-    }
-    else
-        TX_PropagateLayout(self, layout->pos, layout->dim);
+    TX_ComputeLayout(self);
 }
 
-void TX_PropagateLayout(ECS_Handle *self, vec2 pos, vec2 dim) {
+void TX_PropagateLayout(ECS_Handle *self, ECS_Handle *world, vec2 pos, vec2 dim, TX_CanvasBBox backdrop_bbox) {
     TX_Layout *layout = ECS_GetComponent(self, TX_UI.Layout);
+    layout->world = world;
     layout->pos = pos;
     layout->dim = dim;
 
-    /* Broadcast layout change to matching systems */
-    ECS_ProcessEntitySystemGroup(self, TX_SystemGroups.Layout, pos, dim);
+    /* Screen space coordinate of the layout's center */
+    vec2 ss = {
+        .x = (float)(backdrop_bbox.left + backdrop_bbox.right) / 2 + pos.x,
+        .y = (float)(backdrop_bbox.bottom + backdrop_bbox.top) / 2 - pos.y
+    };
 
-    /* Compute bounding box with top-left rounding to match rasterized rectangle bounds */
-    float left = SDL_ceilf(pos.x - dim.x / 2 - 0.5);
-    float right = SDL_ceilf(pos.x + dim.x / 2 - 0.5);
-    float bottom = SDL_floorf(pos.y - dim.y / 2 + 0.5);
-    float top = SDL_floorf(pos.y + dim.y / 2 + 0.5);
+    vec2 half_dim = vec2_div(dim, 2);
+    vec2 top_left = vec2_sub(ss, half_dim);
+    vec2 bottom_right = vec2_add(ss, half_dim);
+    layout->bbox = TX_ComputeRasterBounds(top_left.x, bottom_right.x, top_left.y, bottom_right.y);
 
-    // needs an overhaul, made some wrong design decisions
-    // trying to emulate web style ui, which has some kind of mixture of back-to-front and front-to-back compositing
-    // eg. stacked divs with transparent backgrounds will blend back-to-front, and at the same time, setting opacity on one
-    // of them will have that blended result be blended front-to-back with the background
+    bool isolated = LayoutRequiresIsolation(layout);
+    TX_ShaderCall *shader_pipeline = SDL_malloc(sizeof(TX_ShaderCall) * (layout->nshaders + isolated + 1));
+    ECS_Handle *child_world = isolated ? self : world;
+    TX_CanvasBBox child_backdrop_bbox = isolated ? layout->bbox : backdrop_bbox;
 
-    /* Resize internal canvas and rectangle */
-    TX_ResizeCanvas(self, (vec2) { .x = right - left, .y = top - bottom });
-
-    TX_Canvas *canvas = ECS_GetComponent(self, TX_Bitmap.Canvas);
-    TX_ShaderCall *composite = ECS_GetComponent(self, TX_Shade.LayoutComposite);
-    TX_LayoutComposite *composite_state = composite->state;
-    composite_state->width = canvas->width;
-    composite_state->height = canvas->height;
-    composite_state->pitch = canvas->pitch;
-    composite_state->unit = SDL_max(canvas->width, canvas->height);
+    /* World space coordinate of the layout's center, relative to its children's backdrop */
+    vec2 pivot = isolated ? (vec2) {
+        .x = ss.x - (float)(layout->bbox.left + layout->bbox.right) / 2,
+        .y = (float)(layout->bbox.bottom + layout->bbox.top) / 2 - ss.y
+    } : pos;
 
     if (layout->rect) {
-        TX_FreeWorldGeometry(layout->fill_geometry);
-        TX_FreeWorldGeometry(layout->clear_geometry);
+        TX_FreeWorldGeometry(layout->forward_rect);
+        TX_FreeWorldGeometry(layout->backward_rect);
         TX_FreeMesh(layout->rect);
     }
 
     layout->rect = TX_CreateRectMesh(dim.x, dim.y);
-    layout->clear_geometry = TX_RegisterGeometry(self, layout->rect);
-    layout->fill_geometry = TX_RegisterGeometry(layout->world, layout->rect);
-    TX_SetGeometryTransform(layout->clear_geometry, (xform3) { mat3x3_identity, vec3_zero });
-    TX_SetGeometryTransform(layout->fill_geometry, (xform3) { mat3x3_identity, { .x = pos.x, .y = pos.y } });
+    layout->backward_rect = TX_RegisterGeometry(child_world, layout->rect);
+    layout->forward_rect = TX_RegisterGeometry(child_world, layout->rect);
+    TX_SetGeometryTransform(layout->backward_rect, (xform3) { mat3x3_identity, { .x = pivot.x, .y = pivot.y } });
+    TX_SetGeometryTransform(layout->forward_rect, (xform3) { mat3x3_identity, { .x = pos.x, .y = pos.y } });
 
-    TX_InstanceWorldGeometry(layout->clear_geometry, (TX_ShaderCall []) {
-        { SD_SELECT(TX_ShadeColor), &transparent_color }, {}
-    }, LAYOUT_CLEAR, 0);
+    if (isolated) {
+        float unit = SDL_max(dim.x, dim.y);
+        *shader_pipeline = (TX_ShaderCall) { SD_SELECT(TX_ShadeLayoutBackward), layout->backward_state };
 
-    /* Setup layout composite shader pipeline */
-    TX_ShaderCall *shader_pipeline = SDL_malloc(sizeof(TX_ShaderCall) * (layout->nshaders + 1));
+        /* Sample the backdrop canvas for the backward composite pass */
+        *layout->backward_state = (TX_LayoutComposite) {
+            .unit = unit,
+            .top_left = vec2_sub(top_left, (vec2) {
+                .x = backdrop_bbox.left,
+                .y = backdrop_bbox.top
+            }),
+        };
 
-    for (size_t i = 0; i < layout->nshaders; i++) {
-        TX_ShaderCall *shader = ECS_GetComponent(self, layout->shader_pipeline[i]);
-        shader_pipeline[i] = *shader;
+        /* Sample the layout's own canvas for the forward composite pass */
+        *layout->forward_state = (TX_LayoutComposite) {
+            .unit = unit,
+            .opacity = layout->opacity,
+            .top_left = vec2_sub(top_left, (vec2) {
+                .x = layout->bbox.left,
+                .y = layout->bbox.top
+            }),
+        };
+
+        TX_ResizeCanvas(self, (vec2) {
+            .x = layout->bbox.right - layout->bbox.left,
+            .y = layout->bbox.bottom - layout->bbox.top
+        });
+
+        TX_InstanceWorldGeometry(layout->forward_rect, (TX_ShaderCall []) {
+            { SD_SELECT(TX_ShadeLayoutForward), layout->forward_state }, {}
+        }, TX_LAYOUT_COMPOSITE_FORWARD, 0);
     }
-    
-    shader_pipeline[layout->nshaders] = (TX_ShaderCall) {};
-    TX_InstanceWorldGeometry(layout->fill_geometry, shader_pipeline, LAYOUT_FILL, 0);
+
+    if (isolated || layout->nshaders) {
+        for (size_t i = 0; i < layout->nshaders; ++i)
+            shader_pipeline[i + isolated] = *ECS_GetComponent(self, layout->shader_pipeline[i]);
+
+        shader_pipeline[layout->nshaders + isolated] = (TX_ShaderCall) {};
+        TX_InstanceWorldGeometry(layout->backward_rect, shader_pipeline, TX_LAYOUT_COMPOSITE_BACKWARD, 0);
+    }
+
     SDL_free(shader_pipeline);
+
+    /* Broadcast layout change to matching systems */
+    ECS_ProcessEntitySystemGroup(self, TX_SystemGroups.Layout, child_world, pivot, dim);
 
     /* Accumulate flow length and grow portions */
     TX_LayoutFlow flow = layout->flow;
     TX_LayoutFlow perp = !flow;
     float flow_whole = 0;
-    float flow_length = layout->gap.xy[flow] * (List_Length(layout->child_layouts) - 1);
+    float flow_length = layout->gap.xy[flow] * (List_Length(layout->children) - 1);
 
-    List_ForEach(layout->child_layouts, child, {
+    List_ForEach(layout->children, child, {
         TX_Layout *child_layout = ECS_GetComponent(child, TX_UI.Layout);
 
         if (child_layout->grow.xy[flow])
@@ -106,14 +181,8 @@ void TX_PropagateLayout(ECS_Handle *self, vec2 pos, vec2 dim) {
     if (flow_whole)
         flow_length += flow_rem;
 
-    /* The midpoint of the rectangle relative to the midpoint of its bounding box */
-    vec2 center = vec2_sub(pos, (vec2) {
-        .x = (left + right) / 2,
-        .y = (bottom + top) / 2
-    });
-
     /* Select starting position in the flow axis based on alignment */
-    float flow_start = center.xy[flow] + (float [3]) {
+    float flow_start = pivot.xy[flow] + (float [3]) {
         layout->pad.xy[flow] - dim.xy[flow] / 2,               // TX_LAYOUT_ALIGN_START
         -flow_length / 2,                                      // TX_LAYOUT_ALIGN_CENTER
         dim.xy[flow] / 2 - layout->pad.xy[flow] - flow_length  // TX_LAYOUT_ALIGN_END
@@ -121,16 +190,16 @@ void TX_PropagateLayout(ECS_Handle *self, vec2 pos, vec2 dim) {
 
     /* If the flow axis is vertical, iterate child layouts in reverse so they are arranged from top to bottom (negative y is down) */
     bool rev = flow == TX_LAYOUT_FLOW_VERTICAL;
-    size_t nchild_layouts = List_Length(layout->child_layouts);
+    size_t nchild_layouts = List_Length(layout->children);
     
     for (size_t i = rev ? nchild_layouts : 0; (rev && i > 0) || (!rev && i < nchild_layouts); i += rev ? -1 : 1) {
-        ECS_Handle *child = List_Get(layout->child_layouts, i - rev);
+        ECS_Handle *child = List_Get(layout->children, i - rev);
         TX_Layout *child_layout = ECS_GetComponent(child, TX_UI.Layout);
         float perp_length = child_layout->grow.xy[perp] ? dim.xy[perp] - layout->pad.xy[perp] * 2 : child_layout->dim.xy[perp];
         vec2 child_pos, child_dim;
 
         /* Select starting position in the perpendicular axis based on alignment */
-        float perp_start = center.xy[perp] + (float [3]) {
+        float perp_start = pivot.xy[perp] + (float [3]) {
             layout->pad.xy[perp] - dim.xy[perp] / 2,               // TX_LAYOUT_ALIGN_START
             -perp_length / 2,                                      // TX_LAYOUT_ALIGN_CENTER
             dim.xy[perp] / 2 - layout->pad.xy[perp] - perp_length  // TX_LAYOUT_ALIGN_END
@@ -141,40 +210,54 @@ void TX_PropagateLayout(ECS_Handle *self, vec2 pos, vec2 dim) {
         child_pos.xy[flow] = flow_start + child_dim.xy[flow] / 2;
         child_pos.xy[perp] = perp_start + perp_length / 2;
         flow_start += child_dim.xy[flow] + layout->gap.xy[flow];
-        TX_PropagateLayout(child, child_pos, child_dim);
+        TX_PropagateLayout(child, child_world, child_pos, child_dim, child_backdrop_bbox);
     }
 }
 
 void TX_AttachLayout(ECS_Handle *self, ECS_Component(void) *component) {
     TX_Layout *layout = ECS_GetComponent(self, component);
-    ECS_Handle *parent = ECS_GetAncestorWithComponent(self, component, false);
-    layout->world = ECS_GetAncestorWithComponent(self, TX_3D.World, false);
+    layout->parent = ECS_GetAncestorWithComponent(self, component, false);
 
-    if (parent) {
-        TX_Layout *parent_layout = ECS_GetComponent(parent, component);
-        List_Push(parent_layout->child_layouts, self);
+    if (layout->parent) {
+        TX_Layout *parent_layout = ECS_GetComponent(layout->parent, component);
+        List_Push(parent_layout->children, self);
     }
+    else
+        layout->world = self;
 
-    TX_ResizeLayout(self, layout->dim);
+    TX_ComputeLayout(self);
 }
 
 void TX_DetachLayout(ECS_Handle *self, ECS_Component(void) *component) {
     TX_Layout *layout = ECS_GetComponent(self, component);
-    /* layout->clear_geometry is registered to this entity, don't free it here. Leave it to FreeWorld */
-    TX_FreeWorldGeometry(layout->fill_geometry);
-    TX_FreeMesh(layout->rect);
 
-    if (layout->parent_layout) {
-        TX_Layout *parent_layout = ECS_GetComponent(layout->parent_layout, component);
-        List_RemoveWhere(parent_layout->child_layouts, child, child == self);
-        TX_PropagateLayout(layout->parent_layout, parent_layout->pos, parent_layout->dim);
+    if (layout->parent) {
+        TX_Layout *parent_layout = ECS_GetComponent(layout->parent, component);
+        List_RemoveWhere(parent_layout->children, child_layout, child_layout == self);
     }
+
+    TX_ComputeLayout(self);
+    TX_FreeWorldGeometry(layout->forward_rect);
+    TX_FreeWorldGeometry(layout->backward_rect);
+    TX_FreeMesh(layout->rect);
 }
 
 void TX_InitLayout(void *component, void *args) {
-    TX_Layout *layout = component, *layout_args = args;
-    SDL_memcpy(layout, args, sizeof(TX_Layout));
-    layout->child_layouts = List_Create(ECS_Handle *);
+    TX_Layout *layout = component;
+    TX_LayoutArgs *layout_args = args;
+    layout->pos = vec2_zero;
+    layout->dim = layout_args->dim;
+    layout->grow = layout_args->grow;
+    layout->pad = layout_args->pad;
+    layout->gap = layout_args->gap;
+    layout->flow = layout_args->flow;
+    layout->opacity = layout_args->opacity;
+    layout->rect = nullptr;
+    SDL_copyp(&layout->align, &layout_args->align);
+
+    layout->children = List_Create(ECS_Handle *);
+    layout->backward_state = SDL_malloc(sizeof(TX_LayoutComposite));
+    layout->forward_state = SDL_malloc(sizeof(TX_LayoutComposite));
     layout->nshaders = 0;
 
     while(layout_args->shader_pipeline[layout->nshaders])
@@ -190,5 +273,7 @@ void TX_InitLayout(void *component, void *args) {
 void TX_FreeLayout(void *component) {
     TX_Layout *layout = component;
     SDL_free(layout->shader_pipeline);
-    List_Free(layout->child_layouts);
+    SDL_free(layout->forward_state);
+    SDL_free(layout->backward_state);
+    List_Free(layout->children);
 }

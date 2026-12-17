@@ -2,6 +2,7 @@
 #define TX_3D_H
 
 #include <TX/ECS.h>
+#include <TX/TX_Bitmap.h>
 #include <TX/TX_Shade.h>
 #include <TX/Collections/List.h>
 #include <TX/Math/linalg.h>

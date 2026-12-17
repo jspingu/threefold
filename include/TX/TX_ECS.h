@@ -11,7 +11,7 @@ typedef void (*TX_PostUpdateCallback)(ECS_Handle *);
 typedef void (*TX_RenderCallback)(ECS_Handle *);
 typedef void (*TX_RenderPresentCallback)(ECS_Handle *);
 typedef void (*TX_TransformCallback)(ECS_Handle *, xform3);
-typedef void (*TX_LayoutCallback)(ECS_Handle *, vec2, vec2);
+typedef void (*TX_LayoutCallback)(ECS_Handle *, ECS_Handle *, vec2, vec2);
 typedef void (*TX_ResizeCallback)(ECS_Handle *, vec2);
 
 struct TX_SystemGroups {

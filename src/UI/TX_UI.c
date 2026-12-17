@@ -1,5 +1,6 @@
 #include <TX/ECS.h>
 #include <TX/TX_ECS.h>
+#include <TX/TX_3D.h>
 
 #include "TX_UI_c.h"
 
@@ -27,6 +28,7 @@ void TX_RegisterUIToECS(ECS *ecs) {
 
     ECS_RegisterSystem(TX_SystemGroups.SDLEvent, TX_NotifyInputState, TX_UI.InputState);
     ECS_RegisterSystem(TX_SystemGroups.PostUpdate, TX_AdvanceInputState, TX_UI.InputState);
+    ECS_RegisterSystem(TX_SystemGroups.Render, TX_RenderRootLayout, TX_3D.Rasterizer, TX_UI.Layout);
     ECS_RegisterSystem(TX_SystemGroups.Resize, TX_ResizeLayout, TX_UI.Layout);
     ECS_RegisterSystem(TX_SystemGroups.Layout, TX_ArrangeText, TX_UI.Text);
 }

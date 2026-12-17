@@ -19,25 +19,22 @@ typedef enum TX_LayoutAlign {
     TX_LAYOUT_ALIGN_END
 } TX_LayoutAlign;
 
+typedef enum TX_LayoutCompositeRenderBatch {
+    TX_LAYOUT_COMPOSITE_BACKWARD,
+    TX_LAYOUT_COMPOSITE_FORWARD
+} TX_LayoutCompositeRenderBatch;
+
 typedef struct TX_InputState TX_InputState;
+typedef struct TX_Layout TX_Layout;
 
-typedef struct TX_Layout {
-    ECS_Handle *parent_layout;
-    List(ECS_Handle *) *child_layouts;
-
-    ECS_Handle *world;
-    TX_WorldGeometry *fill_geometry;
-    TX_WorldGeometry *clear_geometry;
-    TX_Mesh *rect;
-    ECS_Component(TX_ShaderCall) **shader_pipeline;
-    size_t nshaders;
-
-    vec2 pos;
+typedef struct TX_LayoutArgs {
     vec2 dim, grow;
     vec2 pad, gap;
     TX_LayoutFlow flow;
     TX_LayoutAlign align[2];
-} TX_Layout;
+    float opacity;
+    ECS_Component(TX_ShaderCall) **shader_pipeline;
+} TX_LayoutArgs;
 
 typedef struct TX_TextCharacter {
     TX_WorldGeometry *geometry;
@@ -77,8 +74,9 @@ bool TX_IsKeyJustUp(ECS_Handle *self, SDL_Scancode sc);
 vec2 TX_GetMouseMotion(ECS_Handle *self);
 vec2 TX_GetWheelMotion(ECS_Handle *self);
 
+void TX_ComputeLayout(ECS_Handle *self);
 void TX_ResizeLayout(ECS_Handle *self, vec2 dim);
-void TX_PropagateLayout(ECS_Handle *self, vec2 pos, vec2 dim);
+void TX_PropagateLayout(ECS_Handle *self, ECS_Handle *backdrop, vec2 pos, vec2 dim, TX_CanvasBBox bbox);
 
 void TX_SetText(ECS_Handle *self, char *str);
 
