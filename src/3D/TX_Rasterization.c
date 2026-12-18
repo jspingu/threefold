@@ -202,7 +202,7 @@ void SD_VARIANT(TX_ScanPerspective)(ECS_Handle *self, TX_Canvas *canvas, TX_Canv
     sd_vec2 ts_xform_k = sd_vec2_mlsa(sd_vec2_muls(ab_ts, sd_vx(inv_xform_k)), ac_ts, sd_vy(inv_xform_k));
 
     sd_vec2 midpoint = sd_vec2_set(canvas->width * 0.5, canvas->height * 0.5);
-    sd_float normalize_ss = sd_float_mul(sd_float_set(perspective_fov->tan_half_fov), sd_float_rcp(sd_vx(midpoint)));
+    sd_float normalize_ss = sd_float_div(sd_float_set(perspective_fov->tan_half_fov), sd_vx(midpoint));
 
     for (int i = triangle_bounds[0]; i < triangle_bounds[1]; ++i) {
         int base = i * sd_bounding_length(canvas->width);
@@ -285,9 +285,9 @@ static void Span(TX_CanvasTile tile, TX_TriangleDraw *triangle, int triangle_bou
     size_t sd_top = sd_qot(triangle_bounds[0]);
     size_t sd_bottom = sd_bounding_length(triangle_bounds[1]);
 
-    sd_float grad01 = sd_float_set((ss[idxs[1]].x - ss[idxs[0]].x) / (ss[idxs[1]].y - ss[idxs[0]].y));
-    sd_float grad12 = sd_float_set((ss[idxs[2]].x - ss[idxs[1]].x) / (ss[idxs[2]].y - ss[idxs[1]].y));
-    sd_float grad02 = sd_float_set((ss[idxs[2]].x - ss[idxs[0]].x) / (ss[idxs[2]].y - ss[idxs[0]].y));
+    sd_float grad01 = sd_float_div(sd_float_set(ss[idxs[1]].x - ss[idxs[0]].x), sd_float_set(ss[idxs[1]].y - ss[idxs[0]].y));
+    sd_float grad12 = sd_float_div(sd_float_set(ss[idxs[2]].x - ss[idxs[1]].x), sd_float_set(ss[idxs[2]].y - ss[idxs[1]].y));
+    sd_float grad02 = sd_float_div(sd_float_set(ss[idxs[2]].x - ss[idxs[0]].x), sd_float_set(ss[idxs[2]].y - ss[idxs[0]].y));
     sd_float x0 = sd_float_set(ss[idxs[0]].x), y0 = sd_float_set(ss[idxs[0]].y);
     sd_float x1 = sd_float_set(ss[idxs[1]].x), y1 = sd_float_set(ss[idxs[1]].y);
     sd_float tl = sd_float_set(tile.bbox.left), tr = sd_float_set(tile.bbox.right);

@@ -20,8 +20,8 @@ SD_CALL sd_vec4 SD_VARIANT(TX_ShadeLighting)(void *state, sd_vec4 col, TX_Shader
 
         sd_vec3 incident = sd_vec3_sub(*fragment->vs, light_vs);
         sd_float sqrlen = sd_vec3_dot(incident, incident);
-        sd_float rcpsql = sd_float_rcp(sqrlen);
         sd_float rcplen = sd_float_rsqrt(sqrlen);
+        sd_float rcpsql = sd_float_mul(rcplen, rcplen);
 
         sd_vec3 reflected = sd_vec3_muls(sd_vec3_reflect(incident, *fragment->nrml), rcplen);
         sd_float dp = sd_float_max(sd_vec3_dot(reflected, *fragment->nrml), sd_float_zero());

@@ -114,10 +114,9 @@ static inline sd_vec4 TX_SampleCubemap(TX_Texture *texture, sd_vec3 dir) {
      * +------------+------------+------------+
      */
 
-    sd_vec3 rcp = sd_vec3_rcp(dir);
-    sd_vec2 zy = sd_vec2_muls(sd_vec2_create(sd_vz(dir), sd_vy(dir)), sd_vx(rcp));
-    sd_vec2 xz = sd_vec2_muls(sd_vec2_create(sd_vx(dir), sd_vz(dir)), sd_vy(rcp));
-    sd_vec2 xy = sd_vec2_muls(sd_vec2_create(sd_vx(dir), sd_vy(dir)), sd_vz(rcp));
+    sd_vec2 zy = sd_vec2_divs(sd_vec2_create(sd_vz(dir), sd_vy(dir)), sd_vx(dir));
+    sd_vec2 xz = sd_vec2_divs(sd_vec2_create(sd_vx(dir), sd_vz(dir)), sd_vy(dir));
+    sd_vec2 xy = sd_vec2_divs(sd_vec2_create(sd_vx(dir), sd_vy(dir)), sd_vz(dir));
 
     /* Select the face that is offset from the intersection point the least */
     sd_float max_zy = sd_float_max(sd_float_abs(sd_vx(zy)), sd_float_abs(sd_vy(zy)));

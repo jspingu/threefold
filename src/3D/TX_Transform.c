@@ -14,7 +14,7 @@ SD_CALL sd_vec2 SD_VARIANT(TX_ProjectPerspective)(ECS_Handle *self, sd_vec3 pos,
     TX_PerspectiveFOV *perspective_fov = ECS_GetComponent(self, TX_3D.PerspectiveFOV);
 
     sd_vec2 normalized = sd_vec2_create(sd_vx(pos), sd_float_negate(sd_vy(pos)));
-            normalized = sd_vec2_muls(normalized, sd_float_rcp(sd_float_mul(sd_vz(pos), sd_float_set(perspective_fov->tan_half_fov))));
+            normalized = sd_vec2_divs(normalized, sd_float_mul(sd_vz(pos), sd_float_set(perspective_fov->tan_half_fov)));
 
     return sd_vec2_mlsa(midpoint, normalized, sd_vx(midpoint));
 }

@@ -1,5 +1,5 @@
 /*
- * Architecture-agnostic scalable vectorization library
+ * Length-agnostic SIMD vectorization library
  *
  * Supported extensions:
  *  - x86: SSE2, AVX2, AVX512F
@@ -109,6 +109,7 @@ SD_DEFINE_TYPES_FIXED(scalar, float, int32_t, bool)
     SD_DEFINE_TYPES_FIXED(simd128, v128_t, v128_t, v128_t)
     SD_TYPEDEFS(simd128)
 #else
+    #define SD_SCALAR
     #define SD_VARIANT(fnname)  fnname##_scalar
     SD_TYPEDEFS(scalar)
 #endif
@@ -1368,54 +1369,6 @@ static inline sd_float sd_float_mul(sd_float lhs, sd_float rhs) {
 SD_DEFINE_VECFNS_BINARY_VV(mul, mul)
 SD_DEFINE_VECFNS_BINARY_VS(muls, mul)
 
-static inline sd_float sd_float_abs(sd_float f) {
-#ifdef __AVX512F__
-    return _mm512_abs_ps(f);
-#elifdef __AVX2__
-    __m256i minus_one = _mm256_set1_epi32(-1);
-    __m256 abs_mask = _mm256_castsi256_ps(_mm256_srli_epi32(minus_one, 1));
-    return _mm256_and_ps(f, abs_mask);
-#elifdef __SSE2__
-    __m128i minus_one = _mm_set1_epi32(-1);
-    __m128 abs_mask = _mm_castsi128_ps(_mm_srli_epi32(minus_one, 1));
-    return _mm_and_ps(f, abs_mask);
-#elifdef __ARM_FEATURE_SVE
-    return svabs_x(svptrue_b32(), f);
-#elifdef __ARM_NEON
-    return vabsq_f32(f);
-#elifdef __riscv_v
-    return __riscv_vfabs(f, sd_length());
-#elifdef __wasm_relaxed_simd__
-    return wasm_f32x4_abs(f);
-#else
-    return SDL_fabsf(f);
-#endif
-}
-
-SD_DEFINE_VECFNS_UNARY(abs, abs)
-
-static inline sd_float sd_float_negate(sd_float f) {
-#ifdef __AVX512F__
-    return _mm512_mul_ps(f, _mm512_set1_ps(-1));
-#elifdef __AVX2__
-    return _mm256_mul_ps(f, _mm256_set1_ps(-1));
-#elifdef __SSE2__
-    return _mm_mul_ps(f, _mm_set1_ps(-1));
-#elifdef __ARM_FEATURE_SVE
-    return svneg_x(svptrue_b32(), f);
-#elifdef __ARM_NEON
-    return vnegq_f32(f);
-#elifdef __riscv_v
-    return __riscv_vfneg(f, sd_length());
-#elifdef __wasm_relaxed_simd__
-    return wasm_f32x4_neg(f);
-#else
-    return -f;
-#endif
-}
-
-SD_DEFINE_VECFNS_UNARY(negate, negate)
-
 static inline sd_float sd_float_rcp(sd_float f) {
 #ifdef __AVX512F__
     __m512 est = _mm512_rcp14_ps(f);
@@ -1490,6 +1443,92 @@ static inline sd_float sd_float_rsqrt(sd_float f) {
 }
 
 SD_DEFINE_VECFNS_UNARY(rsqrt, rsqrt)
+
+static inline sd_float sd_float_div(sd_float lhs, sd_float rhs) {
+#ifdef __wasm_relaxed_simd__
+    return wasm_f32x4_div(lhs, rhs);
+#elifdef SD_SCALAR
+    return lhs / rhs;
+#else
+    return sd_float_mul(lhs, sd_float_rcp(rhs));
+#endif
+}
+
+SD_DEFINE_VECFNS_BINARY_VV(div, div)
+SD_DEFINE_VECFNS_BINARY_VS(divs, div)
+
+static inline sd_float sd_float_dsqrt(sd_float lhs, sd_float rhs) {
+#ifdef __wasm_relaxed_simd__
+    return wasm_f32x4_div(lhs, wasm_f32x4_sqrt(rhs));
+#elifdef SD_SCALAR
+    return lhs / SDL_sqrtf(rhs);
+#else
+    return sd_float_mul(lhs, sd_float_rsqrt(rhs));
+#endif
+}
+
+SD_DEFINE_VECFNS_BINARY_VV(dsqrt, dsqrt)
+SD_DEFINE_VECFNS_BINARY_VS(dsqrts, dsqrt)
+
+static inline sd_float sd_float_sqrt(sd_float f) {
+#ifdef __wasm_relaxed_simd__
+    return wasm_f32x4_sqrt(f);
+#elifdef SD_SCALAR
+    return SDL_sqrtf(f);
+#else
+    return sd_float_mul(f, sd_float_rsqrt(f));
+#endif
+}
+
+SD_DEFINE_VECFNS_UNARY(sqrt, sqrt)
+
+static inline sd_float sd_float_abs(sd_float f) {
+#ifdef __AVX512F__
+    return _mm512_abs_ps(f);
+#elifdef __AVX2__
+    __m256i minus_one = _mm256_set1_epi32(-1);
+    __m256 abs_mask = _mm256_castsi256_ps(_mm256_srli_epi32(minus_one, 1));
+    return _mm256_and_ps(f, abs_mask);
+#elifdef __SSE2__
+    __m128i minus_one = _mm_set1_epi32(-1);
+    __m128 abs_mask = _mm_castsi128_ps(_mm_srli_epi32(minus_one, 1));
+    return _mm_and_ps(f, abs_mask);
+#elifdef __ARM_FEATURE_SVE
+    return svabs_x(svptrue_b32(), f);
+#elifdef __ARM_NEON
+    return vabsq_f32(f);
+#elifdef __riscv_v
+    return __riscv_vfabs(f, sd_length());
+#elifdef __wasm_relaxed_simd__
+    return wasm_f32x4_abs(f);
+#else
+    return SDL_fabsf(f);
+#endif
+}
+
+SD_DEFINE_VECFNS_UNARY(abs, abs)
+
+static inline sd_float sd_float_negate(sd_float f) {
+#ifdef __AVX512F__
+    return _mm512_mul_ps(f, _mm512_set1_ps(-1));
+#elifdef __AVX2__
+    return _mm256_mul_ps(f, _mm256_set1_ps(-1));
+#elifdef __SSE2__
+    return _mm_mul_ps(f, _mm_set1_ps(-1));
+#elifdef __ARM_FEATURE_SVE
+    return svneg_x(svptrue_b32(), f);
+#elifdef __ARM_NEON
+    return vnegq_f32(f);
+#elifdef __riscv_v
+    return __riscv_vfneg(f, sd_length());
+#elifdef __wasm_relaxed_simd__
+    return wasm_f32x4_neg(f);
+#else
+    return -f;
+#endif
+}
+
+SD_DEFINE_VECFNS_UNARY(negate, negate)
 
 static inline sd_float sd_float_trunc(sd_float f) {
 #ifdef __AVX512F__
@@ -2136,15 +2175,11 @@ static inline sd_vec3 sd_vec3_cross(sd_vec3 lhs, sd_vec3 rhs) {
 }
 
 static inline sd_vec2 sd_vec2_normalize(sd_vec2 v) {
-    sd_float sqrlen = sd_vec2_dot(v, v);
-    sd_float rcplen = sd_float_rsqrt(sqrlen);
-    return sd_vec2_muls(v, rcplen);
+    return sd_vec2_dsqrts(v, sd_vec2_dot(v, v));
 }
 
 static inline sd_vec3 sd_vec3_normalize(sd_vec3 v) {
-    sd_float sqrlen = sd_vec3_dot(v, v);
-    sd_float rcplen = sd_float_rsqrt(sqrlen);
-    return sd_vec3_muls(v, rcplen);
+    return sd_vec3_dsqrts(v, sd_vec3_dot(v, v));
 }
 
 static inline sd_vec2 sd_vec2_reflect(sd_vec2 v, sd_vec2 nrml) {
