@@ -2166,6 +2166,14 @@ static inline sd_float sd_vec3_dot(sd_vec3 lhs, sd_vec3 rhs) {
     return sd_float_mla(acc, sd_vz(lhs), sd_vz(rhs));
 }
 
+static inline sd_float sd_vec2_length(sd_vec2 v) {
+    return sd_float_sqrt(sd_vec2_dot(v, v));
+}
+
+static inline sd_float sd_vec3_length(sd_vec3 v) {
+    return sd_float_sqrt(sd_vec3_dot(v, v));
+}
+
 static inline sd_vec3 sd_vec3_cross(sd_vec3 lhs, sd_vec3 rhs) {
     return sd_vec3_create(
         sd_float_mls(sd_float_mul(sd_vy(lhs), sd_vz(rhs)), sd_vz(lhs), sd_vy(rhs)),
