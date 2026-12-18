@@ -10,8 +10,8 @@
 #include "TX_UI_c.h"
 
 static bool LayoutRequiresIsolation(TX_Layout *layout) {
-    /* More features added in the future will require isolation, such as overflow scrolling and rounded corners */
-    return layout->opacity < 1;
+    return layout->opacity < 1 ||
+           layout->border_radius > 0;
 }
 
 static void TX_RenderLayout(ECS_Handle *self, ECS_Handle *root_layout, ECS_Handle *backdrop) {
@@ -23,14 +23,14 @@ static void TX_RenderLayout(ECS_Handle *self, ECS_Handle *root_layout, ECS_Handl
         TX_Canvas *self_canvas = ECS_GetComponent(self, TX_Bitmap.Canvas);
 
         layout->backward_state->color = backdrop_canvas->color;
-        layout->backward_state->width = backdrop_canvas->width;
-        layout->backward_state->height = backdrop_canvas->height;
-        layout->backward_state->pitch = backdrop_canvas->pitch;
+        layout->backward_state->canvas_width = backdrop_canvas->width;
+        layout->backward_state->canvas_height = backdrop_canvas->height;
+        layout->backward_state->canvas_pitch = backdrop_canvas->pitch;
 
         layout->forward_state->color = self_canvas->color,
-        layout->forward_state->width = self_canvas->width,
-        layout->forward_state->height = self_canvas->height,
-        layout->forward_state->pitch = self_canvas->pitch,
+        layout->forward_state->canvas_width = self_canvas->width,
+        layout->forward_state->canvas_height = self_canvas->height,
+        layout->forward_state->canvas_pitch = self_canvas->pitch,
 
         TX_RenderWorld(root_layout, self, self, &(size_t) { TX_LAYOUT_COMPOSITE_BACKWARD });
         List_ForEach(layout->children, child, TX_RenderLayout(child, root_layout, self); );
@@ -130,8 +130,10 @@ void TX_PropagateLayout(ECS_Handle *self, ECS_Handle *world, vec2 pos, vec2 dim,
 
         /* Sample the layout's own canvas for the forward composite pass */
         *layout->forward_state = (TX_LayoutComposite) {
+            .half_dim = half_dim,
             .unit = unit,
             .opacity = layout->opacity,
+            .border_radius = layout->border_radius,
             .top_left = vec2_sub(top_left, (vec2) {
                 .x = layout->bbox.left,
                 .y = layout->bbox.top
@@ -252,6 +254,7 @@ void TX_InitLayout(void *component, void *args) {
     layout->gap = layout_args->gap;
     layout->flow = layout_args->flow;
     layout->opacity = layout_args->opacity;
+    layout->border_radius = layout_args->border_radius;
     layout->rect = nullptr;
     SDL_copyp(&layout->align, &layout_args->align);
 

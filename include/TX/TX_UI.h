@@ -28,12 +28,13 @@ typedef struct TX_InputState TX_InputState;
 typedef struct TX_Layout TX_Layout;
 
 typedef struct TX_LayoutArgs {
+    ECS_Component(TX_ShaderCall) **shader_pipeline;
     vec2 dim, grow;
     vec2 pad, gap;
     TX_LayoutFlow flow;
     TX_LayoutAlign align[2];
     float opacity;
-    ECS_Component(TX_ShaderCall) **shader_pipeline;
+    float border_radius;
 } TX_LayoutArgs;
 
 typedef struct TX_TextCharacter {

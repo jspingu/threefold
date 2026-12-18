@@ -3,9 +3,9 @@
 
 static inline sd_vec3 SampleCompositeCanvas(TX_LayoutComposite *composite, sd_vec2 ts) {
     sd_vec2 uts = sd_vec2_mlsa(sd_vec2_set(composite->top_left.x, composite->top_left.y), ts, sd_float_set(composite->unit));
-            uts = sd_vec2_clamp(uts, sd_vec2_zero(), sd_vec2_set(composite->width - 1, composite->height - 1));
+            uts = sd_vec2_clamp(uts, sd_vec2_zero(), sd_vec2_set(composite->canvas_width - 1, composite->canvas_height - 1));
 
-    sd_int idx = sd_int_mla(sd_float_toi(sd_vx(uts)), sd_float_toi(sd_vy(uts)), sd_int_set(composite->pitch));
+    sd_int idx = sd_int_mla(sd_float_toi(sd_vx(uts)), sd_float_toi(sd_vy(uts)), sd_int_set(composite->canvas_pitch));
     return sd_vec3_gather_strided(composite->color, idx);
 }
 
@@ -26,8 +26,23 @@ SD_CALL sd_vec4 SD_VARIANT(TX_ShadeLayoutBackward)(void *state, sd_vec4 col, TX_
 SD_CALL sd_vec4 SD_VARIANT(TX_ShadeLayoutForward)(void *state, sd_vec4 col, TX_ShaderParams *fragment) {
     (void)col;
     TX_LayoutComposite *composite = state;
+    sd_float opacity = sd_float_set(composite->opacity);
+    sd_float radius = sd_float_set(composite->border_radius);
+    sd_vec2 half_dim = sd_vec2_set(composite->half_dim.x, composite->half_dim.y);
     sd_vec3 sample = SampleCompositeCanvas(composite, *fragment->ts);
-    sd_vec3 blended = sd_vec3_blends(*fragment->bg, sample, sd_float_set(composite->opacity));
+
+    sd_vec2 uts = sd_vec2_muls(*fragment->ts, sd_float_set(composite->unit));
+    sd_vec2 disp = sd_vec2_sub(uts, half_dim);
+    sd_vec2 mirrored = sd_vec2_sub(half_dim, sd_vec2_abs(disp));
+
+    sd_float falloff = sd_float_sub(sd_vec2_length(sd_vec2_subs(mirrored, radius)), radius);
+             falloff = sd_float_add(falloff, falloff);
+             falloff = sd_float_clamp(falloff, sd_float_zero(), sd_float_one());
+             falloff = sd_float_sub(sd_float_one(), falloff);
+
+    sd_mask mask = sd_mask_and(sd_float_lt(sd_vx(mirrored), radius), sd_float_lt(sd_vy(mirrored), radius));
+    sd_float effective_opacity = sd_float_sel(mask, sd_float_mul(opacity, falloff), opacity);
+    sd_vec3 blended = sd_vec3_blends(*fragment->bg, sample, effective_opacity);
     return sd_vec4_create(blended, sd_float_one());
 }
 

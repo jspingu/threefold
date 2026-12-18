@@ -41,6 +41,7 @@ typedef struct TX_Layout {
     TX_LayoutFlow flow;
     TX_LayoutAlign align[2];
     float opacity;
+    float border_radius;
 } TX_Layout;
 
 void TX_NotifyInputState(ECS_Handle *e, SDL_Event *ev);

@@ -73,11 +73,12 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv) {
                 { TX_3D.World, nullptr },
                 { TX_Bitmap.Canvas, &(TX_Canvas) {}},
                 { TX_Shade.Blend, nullptr },
-                { TX_Shade.Color, &(TX_Color) { .r = 1, .g = 1, .b = 1, .a = 0.5 }},
+                { TX_Shade.Color, &(TX_Color) { .r = 1, .g = 1, .b = 1, .a = 1 }},
                 { TX_UI.Layout, &(TX_LayoutArgs) {
                     .dim = { .x = 512, .y = 32 },
                     .shader_pipeline = (ECS_Component(TX_ShaderCall) *[]) { TX_Shade.Color, TX_Shade.Blend, nullptr },
-                    .opacity = 0.75,
+                    .opacity = 1,
+                    .border_radius = 16
                 }},
                 { TX_UI.Text, &(TX_TextArgs) {
                     .spritefont_path = "assets/txmono-9x16.png",

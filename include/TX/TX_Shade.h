@@ -79,10 +79,13 @@ typedef struct TX_TileMap {
 typedef struct TX_LayoutComposite {
     sd_vec3 *color;
     vec2 top_left;
+    vec2 half_dim;
+    float unit;
     float opacity;
-    int width, height;
-    int pitch;
-    int unit;
+    float border_radius;
+    int canvas_width;
+    int canvas_height;
+    int canvas_pitch;
 } TX_LayoutComposite;
 
 struct TX_Shade {
