@@ -34,6 +34,8 @@ typedef struct TX_LayoutArgs {
     TX_LayoutFlow flow;
     TX_LayoutAlign align[2];
     float opacity;
+    float border;
+    float border_r, border_g, border_b;
     float border_radius;
 } TX_LayoutArgs;
 

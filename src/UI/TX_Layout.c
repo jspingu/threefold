@@ -11,6 +11,7 @@
 
 static bool LayoutRequiresIsolation(TX_Layout *layout) {
     return layout->opacity < 1 ||
+           layout->border > 0 ||
            layout->border_radius > 0;
 }
 
@@ -134,6 +135,10 @@ void TX_PropagateLayout(ECS_Handle *self, ECS_Handle *world, vec2 pos, vec2 dim,
             .unit = unit,
             .opacity = layout->opacity,
             .border_radius = layout->border_radius,
+            .border = layout->border,
+            .border_r = layout->border_r,
+            .border_g = layout->border_g,
+            .border_b = layout->border_b,
             .top_left = vec2_sub(top_left, (vec2) {
                 .x = layout->bbox.left,
                 .y = layout->bbox.top
@@ -254,6 +259,10 @@ void TX_InitLayout(void *component, void *args) {
     layout->gap = layout_args->gap;
     layout->flow = layout_args->flow;
     layout->opacity = layout_args->opacity;
+    layout->border = layout_args->border;
+    layout->border_r = layout_args->border_r;
+    layout->border_g = layout_args->border_g;
+    layout->border_b = layout_args->border_b;
     layout->border_radius = layout_args->border_radius;
     layout->rect = nullptr;
     SDL_copyp(&layout->align, &layout_args->align);

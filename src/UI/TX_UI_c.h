@@ -40,7 +40,11 @@ typedef struct TX_Layout {
     vec2 pad, gap;
     TX_LayoutFlow flow;
     TX_LayoutAlign align[2];
+
+    /* Decoration */
     float opacity;
+    float border;
+    float border_r, border_g, border_b;
     float border_radius;
 } TX_Layout;
 

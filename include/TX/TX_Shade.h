@@ -82,6 +82,8 @@ typedef struct TX_LayoutComposite {
     vec2 half_dim;
     float unit;
     float opacity;
+    float border;
+    float border_r, border_g, border_b;
     float border_radius;
     int canvas_width;
     int canvas_height;
