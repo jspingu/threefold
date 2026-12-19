@@ -102,7 +102,11 @@ static void ECS_ShiftRows(ECS *ecs, size_t start, size_t end, ptrdiff_t shift) {
             column->component_entries = SDL_realloc(column->component_entries, column->capacity * column->component_size);
         }
 
-        SDL_memmove(column->component_entries + start + shift, column->component_entries + start, (column_end - start) * column->component_size);
+        SDL_memmove(
+            column->component_entries + (start + shift) * column->component_size,
+            column->component_entries + start * column->component_size,
+            (column_end - start) * column->component_size
+        );
     });
 
     Bitset_Free(component_union);
