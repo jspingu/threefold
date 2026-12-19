@@ -83,6 +83,9 @@ static size_t ECS_WriteRows(ECS *ecs, size_t index, ECS_Handle *parent, ECS_Cons
 }
 
 static void ECS_ShiftRows(ECS *ecs, size_t start, size_t end, ptrdiff_t shift) {
+    if (!shift)
+        return;
+
     Bitset *component_union = Bitset_Create();
 
     for (size_t i = start; i < end; ++i) {
