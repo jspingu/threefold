@@ -28,7 +28,7 @@ SD_CALL sd_vec4 SD_VARIANT(TX_ShadeLayoutForward)(void *state, sd_vec4 col, TX_S
     TX_LayoutComposite *composite = state;
     sd_float opacity = sd_float_set(composite->opacity);
     sd_float radius = sd_float_set(composite->border_radius);
-    sd_float border2x = sd_float_set(composite->border * 2);
+    sd_float border = sd_float_set(composite->border);
     sd_vec3 border_color = sd_vec3_set(composite->border_r, composite->border_g, composite->border_b);
     sd_vec2 half_dim = sd_vec2_set(composite->half_dim.x, composite->half_dim.y);
     sd_vec3 sample = SampleCompositeCanvas(composite, *fragment->ts);
@@ -43,10 +43,9 @@ SD_CALL sd_vec4 SD_VARIANT(TX_ShadeLayoutForward)(void *state, sd_vec4 col, TX_S
         sd_float_min(sd_vx(mirrored), sd_vy(mirrored))
     );
 
-    sd_float edge_dist2x = sd_float_add(edge_dist, edge_dist);
-    sd_float border_dist2x = sd_float_sub(edge_dist2x, border2x);
-    sd_float edge_falloff = sd_float_clamp(edge_dist2x, sd_float_zero(), sd_float_one());
-    sd_float border_falloff = sd_float_clamp(border_dist2x, sd_float_zero(), sd_float_one());
+    sd_float border_dist = sd_float_sub(edge_dist, border);
+    sd_float edge_falloff = sd_float_clamp(edge_dist, sd_float_zero(), sd_float_one());
+    sd_float border_falloff = sd_float_clamp(border_dist, sd_float_zero(), sd_float_one());
     sd_vec3 bordered = sd_vec3_blends(border_color, sample, border_falloff);
     sd_vec3 blended = sd_vec3_blends(*fragment->bg, bordered, sd_float_mul(edge_falloff, opacity));
     return sd_vec4_create(blended, sd_float_one());
