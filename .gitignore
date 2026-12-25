@@ -4,7 +4,3 @@ compile_commands.json
 
 # Build
 build
-out
-out.html
-out.js
-out.wasm

@@ -1,4 +1,13 @@
 rwildcard = $(foreach d,$1,$(wildcard $d/$2) $(call rwildcard,$(wildcard $d/*),$2))
+inc = c += 1
+cnt = $(words $c)
+progchars =      
+progchar = $(word $(shell echo $$(($(cnt) % $(words $(progchars)) + 1))),$(progchars))
+
+define putprog
+	$(eval $(inc))
+	@printf '$(progchar) [$(cnt)/$(OBJCOUNT)] $@\e[K\e[G'
+endef
 
 PREFIX ?= /usr/local
 BUILD ?= release
@@ -8,6 +17,10 @@ CC ?= gcc
 CFLAGS += $(shell pkg-config --cflags sdl3) -Iinclude -Wall -Wextra -Wpedantic -std=c23
 DEPFLAGS += -MMD -MP
 LDFLAGS += $(shell pkg-config --libs sdl3) -Wno-lto-type-mismatch
+
+ifndef DRYRUN
+OBJCOUNT := $(shell $(MAKE) -n $(MAKECMDGOALS) DRYRUN=1 | grep -c '\-o')
+endif
 
 ifeq ($(BUILD),debug)
 OPTFLAGS += -Og -ggdb
@@ -49,7 +62,7 @@ BLDDIR = $(BLDBASE)/$(BUILD)
 SRCS = $(call rwildcard,$(SRCDIR),*.c)
 OBJS = $(SRCS:%.c=$(BLDDIR)/%.o)
 DEPS = $(SRCS:%.c=$(BLDDIR)/%.d)
-BIN = out$(if $(EMSCRIPTEN),.html)
+BIN = $(BLDDIR)/threefold$(if $(EMSCRIPTEN),.html)
 
 SRCS_VECTORIZE += $(SRCDIR)/3D/TX_Rasterization.c
 SRCS_VECTORIZE += $(SRCDIR)/3D/TX_Geometry.c
@@ -135,44 +148,55 @@ endif
 endif
 
 $(BIN): $(OBJS_VECTORIZE) $(OBJS) $(BLDDIR)/gamma.o
-	$(CC) $^ $(OPTFLAGS) $(LDFLAGS) -o $@
+	$(putprog)
+	@$(CC) $^ $(OPTFLAGS) $(LDFLAGS) -o $@
+	@printf 'Built target $@\e[K\n'
 
 $(OBJS): $(BLDDIR)/%.o: %.c
+	$(putprog)
 	@mkdir -p $(dir $@)
-	$(CC) $(CFLAGS) $(OPTFLAGS) $(DEPFLAGS) $(BASE_VECTORIZATION_FLAGS) -c $< -o $@
+	@$(CC) $(CFLAGS) $(OPTFLAGS) $(DEPFLAGS) $(BASE_VECTORIZATION_FLAGS) -c $< -o $@
 
 $(OBJS_VECTORIZE_AVX512F): $(BLDDIR)/%_avx512f.o: %.c
+	$(putprog)
 	@mkdir -p $(dir $@)
-	$(CC) $(CFLAGS) $(OPTFLAGS) $(DEPFLAGS) -mavx512f -DSD_DISPATCH_DYNAMIC -DSD_SRC_VARIANT -c $< -o $@
+	@$(CC) $(CFLAGS) $(OPTFLAGS) $(DEPFLAGS) -mavx512f -DSD_DISPATCH_DYNAMIC -DSD_SRC_VARIANT -c $< -o $@
 
 $(OBJS_VECTORIZE_AVX2): $(BLDDIR)/%_avx2.o: %.c
+	$(putprog)
 	@mkdir -p $(dir $@)
-	$(CC) $(CFLAGS) $(OPTFLAGS) $(DEPFLAGS) -mavx2 -mfma -DSD_DISPATCH_DYNAMIC -DSD_SRC_VARIANT -c $< -o $@
+	@$(CC) $(CFLAGS) $(OPTFLAGS) $(DEPFLAGS) -mavx2 -mfma -DSD_DISPATCH_DYNAMIC -DSD_SRC_VARIANT -c $< -o $@
 
 $(OBJS_VECTORIZE_SSE2): $(BLDDIR)/%_sse2.o: %.c
+	$(putprog)
 	@mkdir -p $(dir $@)
-	$(CC) $(CFLAGS) $(OPTFLAGS) $(DEPFLAGS) -msse2 -DSD_DISPATCH_DYNAMIC -DSD_SRC_VARIANT -c $< -o $@
+	@$(CC) $(CFLAGS) $(OPTFLAGS) $(DEPFLAGS) -msse2 -DSD_DISPATCH_DYNAMIC -DSD_SRC_VARIANT -c $< -o $@
 
 $(OBJS_VECTORIZE_SVE): $(BLDDIR)/%_sve.o: %.c
+	$(putprog)
 	@mkdir -p $(dir $@)
-	$(CC) $(CFLAGS) $(OPTFLAGS) $(DEPFLAGS) -march=armv8-a+sve -DSD_DISPATCH_DYNAMIC -DSD_SRC_VARIANT -c $< -o $@
+	@$(CC) $(CFLAGS) $(OPTFLAGS) $(DEPFLAGS) -march=armv8-a+sve -DSD_DISPATCH_DYNAMIC -DSD_SRC_VARIANT -c $< -o $@
 
 $(OBJS_VECTORIZE_NEON): $(BLDDIR)/%_neon.o: %.c
+	$(putprog)
 	@mkdir -p $(dir $@)
-	$(CC) $(CFLAGS) $(OPTFLAGS) $(DEPFLAGS) -march=armv7 -mfloat-abi=$(ARM_VECTORIZATION_FLOAT_ABI) -DSD_DISPATCH_DYNAMIC -DSD_SRC_VARIANT -c $< -o $@
+	@$(CC) $(CFLAGS) $(OPTFLAGS) $(DEPFLAGS) -march=armv7 -mfloat-abi=$(ARM_VECTORIZATION_FLOAT_ABI) -DSD_DISPATCH_DYNAMIC -DSD_SRC_VARIANT -c $< -o $@
 
 $(OBJS_VECTORIZE_RVV): $(BLDDIR)/%_rvv.o: %.c
+	$(putprog)
 	@mkdir -p $(dir $@)
-	$(CC) $(CFLAGS) $(OPTFLAGS) $(DEPFLAGS) -march=rv64gcv -DSD_DISPATCH_DYNAMIC -DSD_SRC_VARIANT -c $< -o $@
+	@$(CC) $(CFLAGS) $(OPTFLAGS) $(DEPFLAGS) -march=rv64gcv -DSD_DISPATCH_DYNAMIC -DSD_SRC_VARIANT -c $< -o $@
 
 $(BLDDIR)/gamma.o: $(BLDDIR)/gamma.c
+	$(putprog)
 	@mkdir -p $(BLDDIR)
-	$(CC) -c $< -o $@
+	@$(CC) -c $< -o $@
 
 $(BLDDIR)/gamma.c: scripts/gengamma.c
+	$(putprog)
 	@mkdir -p $(BLDDIR)
-	cc $< -lm -o $(BLDDIR)/gengamma
-	$(BLDDIR)/gengamma > $@
+	@cc $< -lm -o $(BLDDIR)/gengamma
+	@$(BLDDIR)/gengamma > $@
 
 .PHONY: clean
 clean:
