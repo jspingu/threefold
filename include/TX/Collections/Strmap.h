@@ -121,7 +121,7 @@ static inline void Strmap_ReplaceEntry(Strmap *map, size_t target, size_t probe_
             SDL_strlcpy(keys[target], keys[entry], map->key_size);
             SDL_memcpy(values + type_size * target, values + type_size * entry, type_size);
             target = entry;
-            entry = probe_end;
+            entry = probe_end + 1;
         }
     }
 
