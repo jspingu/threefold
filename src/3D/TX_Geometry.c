@@ -181,7 +181,7 @@ void TX_FreeRenderInstance(TX_RenderInstance *instance) {
 void TX_FreeWorldGeometry(TX_WorldGeometry *geometry) {
     TX_World *world = ECS_GetComponent(geometry->world, TX_3D.World);
 
-    List_ForEach(geometry->instances, instance, TX_FreeRenderInstance(instance); );
+    List_ForReverse(geometry->instances, List_Length(geometry->instances), 0, instance, TX_FreeRenderInstance(instance); );
     List_Free(geometry->instances);
 
     List_RemoveWhere(world->geometry, registered, registered == geometry);
@@ -195,7 +195,7 @@ void TX_FreeWorldGeometry(TX_WorldGeometry *geometry) {
 void TX_FreeWorld(void *component) {
     TX_World *world = component;
 
-    List_ForEach(world->geometry, geometry, TX_FreeWorldGeometry(geometry); );
+    List_ForReverse(world->geometry, List_Length(world->geometry), 0, geometry, TX_FreeWorldGeometry(geometry); );
     List_Free(world->geometry);
 
     for (size_t i = 0; i < List_Length(world->render_batches); ++i) {
