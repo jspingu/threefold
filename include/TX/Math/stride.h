@@ -1048,7 +1048,7 @@ static inline sd_int sd_int_gather_u8(const uint8_t *src, sd_int index) {
 #ifdef __AVX512F__
     return _mm512_i32gather_epi32(index, src, 1);
 #elifdef __AVX2__
-    return _mm256_i32gather_epi32(src, index, 1);
+    return _mm256_i32gather_epi32((const int *)src, index, 1);
 #elifdef __SSE2__
     alignas(SD_ALIGN) int32_t idxs[4];
     SDL_memcpy(idxs, &index, sizeof(sd_int));
