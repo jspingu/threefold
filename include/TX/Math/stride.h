@@ -1583,7 +1583,7 @@ static inline sd_float sd_float_mls(sd_float minuend, sd_float multiplicand, sd_
 #elifdef __ARM_NEON
     return vmlsq_f32(minuend, multiplicand, multiplier);
 #elifdef __riscv_v
-    return __riscv_vfnmsub(minuend, multiplicand, multiplier, sd_length());
+    return __riscv_vfnmsac(minuend, multiplicand, multiplier, sd_length());
 #elifdef __wasm_relaxed_simd__
     return wasm_f32x4_relaxed_nmadd(multiplicand, multiplier, minuend);
 #else
